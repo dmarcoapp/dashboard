@@ -351,7 +351,7 @@ export default function ProfilePage() {
                     placeholder="xxxxxx"
                     value={twoFactorCode}
                     maxLength={6}
-                    pattern="\\d{6}"
+                    pattern="[0-9]{6}"
                     onChange={(e) => {
                       const nextValue = e.target.value.replace(/\D/g, '').slice(0, 6);
                       setTwoFactorCode(nextValue);
