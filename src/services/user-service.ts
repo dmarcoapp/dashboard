@@ -1,8 +1,8 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, tokenStorage } from '@/lib/api-client';
 import { API_ENDPOINTS } from '@/lib/api-config';
 import { appConfig } from '@/lib/app-config';
 import { mockUser, mockTwoFactorProfile } from '@/lib/mock-data';
-import type { User, TwoFactorProfile, UpdateProfileRequest } from '@/types/api';
+import type { User, TwoFactorProfile, UpdateProfileRequest, PasswordChangeResponse } from '@/types/api';
 
 let currentMockUser = { ...mockUser };
 let currentMockTwoFactorProfile = { ...mockTwoFactorProfile };
@@ -29,7 +29,17 @@ export const userService = {
     if (appConfig.mockMode) {
       return currentMockUser;
     }
-    return apiClient.patch<User>(API_ENDPOINTS.profile, { password: newPassword, currentPassword });
+    const response = await apiClient.patch<PasswordChangeResponse>(API_ENDPOINTS.profile, { password: newPassword, currentPassword });
+    // A new password signs every session out, this one included, so the
+    // answer carries a fresh session to go on with.
+    if (response.token && response.refresh_token) {
+      tokenStorage.set({
+        accessToken: response.token,
+        refreshToken: response.refresh_token,
+        expiresIn: 3600,
+      });
+    }
+    return response;
   },
 
   async getTwoFactorProfile(): Promise<TwoFactorProfile> {
@@ -51,7 +61,7 @@ export const userService = {
     await apiClient.post<void>(API_ENDPOINTS.enableTwoFactorApp, { code });
   },
 
-  async disableTwoFactorApp(): Promise<void> {
+  async disableTwoFactorApp(code: string): Promise<void> {
     if (appConfig.mockMode) {
       currentMockTwoFactorProfile = {
         ...currentMockTwoFactorProfile,
@@ -60,6 +70,6 @@ export const userService = {
       };
       return;
     }
-    await apiClient.post<void>(API_ENDPOINTS.disableTwoFactorApp);
+    await apiClient.post<void>(API_ENDPOINTS.disableTwoFactorApp, { code });
   },
 };

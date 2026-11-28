@@ -45,6 +45,7 @@ export default function ProfilePage() {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   
   const [disableTwoFactorDialogOpen, setDisableTwoFactorDialogOpen] = useState(false);
+  const [disableTwoFactorCode, setDisableTwoFactorCode] = useState('');
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [isEnablingTwoFactor, setIsEnablingTwoFactor] = useState(false);
   const [isDisablingTwoFactor, setIsDisablingTwoFactor] = useState(false);
@@ -122,7 +123,7 @@ export default function ProfilePage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      toast({ title: 'Password changed successfully' });
+      toast({ title: 'Password changed', description: 'Every other session is signed out.' });
     } catch (error) {
       // The only 400 this endpoint returns for a password change is a current
       // password that does not match, and the generic error envelope hides the
@@ -160,18 +161,37 @@ export default function ProfilePage() {
     }
   };
 
-  const handleDisableTwoFactor = async () => {
+  const handleDisableTwoFactorDialogOpenChange = (open: boolean) => {
+    setDisableTwoFactorDialogOpen(open);
+    if (!open) {
+      setDisableTwoFactorCode('');
+    }
+  };
+
+  const handleDisableTwoFactor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (disableTwoFactorCode.length !== 6) {
+      toast({ variant: 'destructive', title: 'Enter the 6-digit code from your authenticator app' });
+      return;
+    }
     setIsDisablingTwoFactor(true);
     try {
-      await userService.disableTwoFactorApp();
+      await userService.disableTwoFactorApp(disableTwoFactorCode);
       await refreshTwoFactor();
-      setDisableTwoFactorDialogOpen(false);
+      handleDisableTwoFactorDialogOpenChange(false);
       toast({ title: 'Two-factor authentication disabled' });
     } catch (error) {
+      // The generic error envelope hides the reason, so name the two the
+      // endpoint gives for a code.
+      const description = error instanceof ApiError && error.status === 400
+        ? 'The code is incorrect'
+        : error instanceof ApiError && error.status === 429
+          ? 'Too many wrong codes. Try again in 15 minutes.'
+          : error instanceof ApiError ? error.message : 'An error occurred';
       toast({
         variant: 'destructive',
         title: 'Failed to disable two-factor authentication',
-        description: error instanceof ApiError ? error.message : 'An error occurred',
+        description,
       });
     } finally {
       setIsDisablingTwoFactor(false);
@@ -261,10 +281,30 @@ export default function ProfilePage() {
                   </Button>
                 );
 
+                const disableCodeField = (
+                  <div className="space-y-2">
+                    <Label htmlFor="twoFactorDisableCode">Authentication code</Label>
+                    <Input
+                      id="twoFactorDisableCode"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder="xxxxxx"
+                      value={disableTwoFactorCode}
+                      maxLength={6}
+                      autoFocus
+                      onChange={(e) => {
+                        setDisableTwoFactorCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      }}
+                    />
+                  </div>
+                );
+
                 const disableButton = (
                   <Button
+                    type="submit"
+                    form="twoFactorDisableForm"
                     variant="destructive"
-                    onClick={handleDisableTwoFactor}
                     disabled={isDisablingTwoFactor}
                   >
                     {isDisablingTwoFactor && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -274,7 +314,7 @@ export default function ProfilePage() {
 
                 if (isMobile) {
                   return (
-                    <Drawer open={disableTwoFactorDialogOpen} onOpenChange={setDisableTwoFactorDialogOpen}>
+                    <Drawer open={disableTwoFactorDialogOpen} onOpenChange={handleDisableTwoFactorDialogOpenChange}>
                       <DrawerTrigger asChild>
                         {disableTrigger}
                       </DrawerTrigger>
@@ -282,9 +322,12 @@ export default function ProfilePage() {
                         <DrawerHeader className="text-left">
                           <DrawerTitle>Turn off two-factor authentication?</DrawerTitle>
                           <DrawerDescription>
-                            Signing in will need only your password.
+                            Signing in will need only your password. Enter the 6-digit code from your authenticator app to confirm.
                           </DrawerDescription>
                         </DrawerHeader>
+                        <form id="twoFactorDisableForm" onSubmit={handleDisableTwoFactor} className="px-4">
+                          {disableCodeField}
+                        </form>
                         <DrawerFooter className="pt-2">
                           {disableButton}
                           <DrawerClose asChild>
@@ -297,7 +340,7 @@ export default function ProfilePage() {
                 }
 
                 return (
-                  <AlertDialog open={disableTwoFactorDialogOpen} onOpenChange={setDisableTwoFactorDialogOpen}>
+                  <AlertDialog open={disableTwoFactorDialogOpen} onOpenChange={handleDisableTwoFactorDialogOpenChange}>
                     <AlertDialogTrigger asChild>
                       {disableTrigger}
                     </AlertDialogTrigger>
@@ -305,9 +348,12 @@ export default function ProfilePage() {
                       <AlertDialogHeader>
                         <AlertDialogTitle>Turn off two-factor authentication?</AlertDialogTitle>
                         <AlertDialogDescription>
-                          Signing in will need only your password.
+                          Signing in will need only your password. Enter the 6-digit code from your authenticator app to confirm.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
+                      <form id="twoFactorDisableForm" onSubmit={handleDisableTwoFactor}>
+                        {disableCodeField}
+                      </form>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         {disableButton}

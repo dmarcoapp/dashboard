@@ -35,6 +35,11 @@ export interface TwoFactorProfile {
   twoFactorAppQrContent: string | null;
 }
 
+export interface PasswordChangeResponse extends User {
+  token?: string;
+  refresh_token?: string;
+}
+
 export interface UpdateProfileRequest {
   name?: string | null;
   password?: string | null;
