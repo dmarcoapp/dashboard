@@ -18,7 +18,7 @@ import { MailboxesCard } from '@/components/platform/MailboxesCard';
 import { TimezonePicker } from '@/components/platform/TimezonePicker';
 import { useToast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/api-errors';
-import { PLATFORM_SETTINGS_QUERY_KEY, UTC, browserTimezone } from '@/lib/timezone';
+import { PLATFORM_SETTINGS_QUERY_KEY, browserTimezone } from '@/lib/timezone';
 import { AlertTriangle, Inbox, Info, Loader2, Mail, Send, SlidersHorizontal } from 'lucide-react';
 import type { PlatformSettingsApi, PlatformSettingsUpdate, SmtpSecurity } from '@/types/api';
 
@@ -119,8 +119,7 @@ function GeneralSection({ settings, onSaved }: SectionProps) {
               )}
             </div>
             <p className="text-sm text-muted-foreground">
-              Dates and times are shown in this zone{displayTimezone === UTC ? '' : ', and in UTC on hover'}. They are
-              stored in UTC.
+              Dates and times are shown in this zone.
             </p>
           </div>
 
