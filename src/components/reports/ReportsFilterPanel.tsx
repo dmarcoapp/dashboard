@@ -8,7 +8,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
-import { format, startOfDay, subDays, startOfWeek, startOfMonth, startOfYear } from 'date-fns';
+import { format, parseISO, subDays, startOfWeek, startOfMonth, startOfYear } from 'date-fns';
+import { todayIn, useDisplayTimezone } from '@/lib/timezone';
 import { 
   Filter, 
   X, 
@@ -201,21 +202,25 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
   const [pendingOperator, setPendingOperator] = useState<FilterOperator>('contains');
   const [pendingValue, setPendingValue] = useState('');
   const [activePreset, setActivePreset] = useState<DatePreset>(null);
+  const displayTimezone = useDisplayTimezone();
 
   // Get current date filter values
   const startDateValue = getFilterValue('beginDate', 'gte');
   const endDateValue = getFilterValue('endDate', 'lte');
-  const startDate = startDateValue ? new Date(startDateValue) : undefined;
-  const endDate = endDateValue ? new Date(endDateValue) : undefined;
+  // Calendar days, read as local dates so the picker shows the same day.
+  const startDate = startDateValue ? parseISO(startDateValue) : undefined;
+  const endDate = endDateValue ? parseISO(endDateValue) : undefined;
 
   const applyDatePreset = (preset: DatePreset) => {
-    const now = new Date();
-    const end = startOfDay(now);
+    // Today in the display time zone; both ends of the range are included.
+    const now = parseISO(todayIn(displayTimezone));
+    let end = now;
     let start: Date;
     
     switch (preset) {
       case 'yesterday':
-        start = startOfDay(subDays(now, 1));
+        start = subDays(now, 1);
+        end = start;
         break;
       case 'week':
         start = startOfWeek(now, { weekStartsOn: 1 });

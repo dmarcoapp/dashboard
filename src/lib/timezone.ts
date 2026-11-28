@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { formatInTimeZone } from 'date-fns-tz';
+import { addDays, format, parseISO } from 'date-fns';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { useAuth } from '@/contexts/AuthContext';
 import { platformService } from '@/services/platform-service';
 
@@ -91,4 +92,26 @@ export function timezoneAbbreviation(date: Date, timezone: string): string {
  */
 export function formatWithTimezone(date: Date, timezone: string, formatStr: string): string {
   return `${formatInTimeZone(date, timezone, formatStr)} ${timezoneAbbreviation(date, timezone)}`;
+}
+
+/**
+ * Today's date in a time zone, as yyyy-MM-dd.
+ */
+export function todayIn(timezone: string, now: Date = new Date()): string {
+  return formatInTimeZone(now, timezone, 'yyyy-MM-dd');
+}
+
+/**
+ * The moment a calendar day (yyyy-MM-dd) starts in a time zone, written in UTC
+ * the way the API compares stored dates: yyyy-MM-dd HH:mm:ss.
+ */
+export function dayStartInUtc(day: string, timezone: string): string {
+  return formatInTimeZone(fromZonedTime(`${day}T00:00:00`, timezone), UTC, 'yyyy-MM-dd HH:mm:ss');
+}
+
+/**
+ * The day after a calendar day, both as yyyy-MM-dd.
+ */
+export function nextDay(day: string): string {
+  return format(addDays(parseISO(day), 1), 'yyyy-MM-dd');
 }

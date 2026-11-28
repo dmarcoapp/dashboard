@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { reportsService, ReportsQueryParams } from '@/services/reports-service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +16,7 @@ import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
 import { DateRangeDisplay } from '@/components/ui/datetime-display';
 import { cn } from '@/lib/utils';
 import { useUrlFilters } from '@/hooks/use-url-filters';
+import { dayStartInUtc, nextDay, useDisplayTimezone } from '@/lib/timezone';
 import { ReportsFilterPanel } from '@/components/reports/ReportsFilterPanel';
 import { ReportsPageSkeleton } from '@/components/skeletons';
 import { LoadError } from '@/components/LoadError';
@@ -103,6 +104,29 @@ function DeleteConfirmDialog({
   );
 }
 
+
+/**
+ * The date filters hold calendar days in the display time zone. The API
+ * compares UTC moments, so the range runs from the start of its first day to
+ * the start of the day after its last one, and a report matches when its own
+ * period overlaps that range: it ends after the range starts and begins before
+ * the range ends.
+ */
+function dateFiltersToUtc(filters: Record<string, string>, timezone: string): Record<string, string> {
+  const result = { ...filters };
+  const firstDay = result['gte:beginDate'];
+  const lastDay = result['lte:endDate'];
+  delete result['gte:beginDate'];
+  delete result['lte:endDate'];
+  if (firstDay) {
+    result['gt:endDate'] = dayStartInUtc(firstDay, timezone);
+  }
+  if (lastDay) {
+    result['lt:beginDate'] = dayStartInUtc(nextDay(lastDay), timezone);
+  }
+  return result;
+}
+
 export default function ReportsPage() {
   const navigate = useNavigate();
   const [data, setData] = useState<ReportsResponse | null>(null);
@@ -121,6 +145,7 @@ export default function ReportsPage() {
     defaultPageSize: 25,
   });
 
+  const displayTimezone = useDisplayTimezone();
   const { filters, sort, pagination, setSort, setPage, setPageSize, filtersToApiFormat, setFilter, removeFilter, getFilterValue } = urlFilters;
   const isBusyDeleting = isDeletingSingle || isDeletingBulk;
 
@@ -148,7 +173,12 @@ export default function ReportsPage() {
     return () => clearTimeout(timer);
   }, [debouncedSearch, removeFilter, searchQuery, setFilter]);
 
+  // The time zone arrives after the first fetch, and the filters can change
+  // while a request is out, so only the latest request may set the list.
+  const latestRequest = useRef(0);
+
   const fetchReports = useCallback(async () => {
+    const request = ++latestRequest.current;
     setIsLoading(true);
     setLoadFailed(false);
     try {
@@ -157,7 +187,7 @@ export default function ReportsPage() {
         pageSize: pagination.pageSize,
       };
 
-      const apiFilters = filtersToApiFormat();
+      const apiFilters = dateFiltersToUtc(filtersToApiFormat(), displayTimezone);
       if (Object.keys(apiFilters).length > 0) {
         queryParams.filter = apiFilters;
       }
@@ -165,6 +195,7 @@ export default function ReportsPage() {
       queryParams.sort = { [sort.field]: sort.direction };
 
       const response = await reportsService.getReports(queryParams);
+      if (request !== latestRequest.current) return;
       const pageCount = Math.max(1, response.meta.pageCount);
 
       if (pagination.page > pageCount) {
@@ -175,12 +206,13 @@ export default function ReportsPage() {
       setData(response);
       setSelectedReportIds((prev) => prev.filter((id) => response.items.some((report) => report.id === id)));
     } catch (error) {
+      if (request !== latestRequest.current) return;
       console.error('Failed to fetch reports:', error);
       setLoadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (request === latestRequest.current) setIsLoading(false);
     }
-  }, [filtersToApiFormat, pagination.page, pagination.pageSize, setPage, sort.direction, sort.field]);
+  }, [displayTimezone, filtersToApiFormat, pagination.page, pagination.pageSize, setPage, sort.direction, sort.field]);
 
   const handleSort = (field: SortField) => {
     if (sort.field === field) {
