@@ -1,7 +1,7 @@
 import { apiClient } from '@/lib/api-client';
 import { API_ENDPOINTS } from '@/lib/api-config';
 import { appConfig, mockDelay } from '@/lib/app-config';
-import type { DomainApi, DomainsResponse } from '@/types/domain';
+import type { DomainApi, DomainDeleteResponse, DomainsResponse } from '@/types/domain';
 
 export interface DomainsQueryParams {
   page?: number;
@@ -11,7 +11,7 @@ export interface DomainsQueryParams {
 }
 
 // Mock data for development
-const mockDomains: DomainApi[] = [
+let mockDomains: DomainApi[] = [
   {
     id: '1',
     domain: 'example.com',
@@ -41,6 +41,18 @@ const mockDomains: DomainApi[] = [
     dmarcRecord: 'v=DMARC1; p=none; rua=mailto:postmaster@mail.example',
     isConfiguredCorrectly: true,
     protectionLevel: 'weak',
+  },
+  {
+    id: '4',
+    domain: 'expired.example',
+    createdAt: { date: '2025-09-02 10:00:00.000000', timezone_type: 3, timezone: 'UTC' },
+    lastChecked: { date: '2025-12-28 03:10:00.000000', timezone_type: 3, timezone: 'UTC' },
+    lastReportAt: { date: '2025-12-02 05:30:00.000000', timezone_type: 3, timezone: 'UTC' },
+    dmarcRecord: 'v=DMARC1; p=none; rua=mailto:postmaster@expired.example',
+    isConfiguredCorrectly: false,
+    protectionLevel: 'weak',
+    missingSince: { date: '2025-12-24 03:05:00.000000', timezone_type: 3, timezone: 'UTC' },
+    inactiveSince: { date: '2025-12-26 03:08:00.000000', timezone_type: 3, timezone: 'UTC' },
   },
 ];
 
@@ -120,5 +132,21 @@ export const domainsService = {
       return { ...found };
     }
     return apiClient.post<DomainApi>(API_ENDPOINTS.domainCheck(id));
+  },
+
+  // Deletes the domain with every report about it. With blocklist, the
+  // backend also puts the domain on the blocklist, so its later reports are
+  // dropped instead of bringing it back.
+  async deleteDomain(id: string, blocklist: boolean): Promise<DomainDeleteResponse> {
+    if (appConfig.mockMode) {
+      await mockDelay();
+      const before = mockDomains.length;
+      mockDomains = mockDomains.filter(d => d.id !== id);
+      if (mockDomains.length === before) throw new Error('Domain not found');
+      return { blocklisted: blocklist, deletedReportCount: 0 };
+    }
+    return apiClient.delete<DomainDeleteResponse>(API_ENDPOINTS.domainById(id), {
+      body: JSON.stringify({ blocklist }),
+    });
   },
 };

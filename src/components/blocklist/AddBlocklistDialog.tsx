@@ -9,13 +9,17 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { blocklistService } from '@/services/blocklist-service';
 import { normalizeBlocklistPattern, validateBlocklistPattern } from '@/lib/blocklist-pattern';
 import { ApiError } from '@/lib/api-client';
-import type { BlocklistEntryApi } from '@/types/blocklist';
+import type { BlocklistEntryApi, BlocklistEntryKind } from '@/types/blocklist';
+import { BLOCKLIST_KIND_TEXT } from './blocklist-kinds';
 
 interface AddBlocklistDialogProps {
+  kind: BlocklistEntryKind;
   onCreated?: (entry: BlocklistEntryApi) => void;
 }
 
-export function AddBlocklistDialog({ onCreated }: AddBlocklistDialogProps) {
+export function AddBlocklistDialog({ kind, onCreated }: AddBlocklistDialogProps) {
+  const text = BLOCKLIST_KIND_TEXT[kind];
+  const fieldId = `blocklist-pattern-${kind}`;
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const [pattern, setPattern] = useState('');
@@ -33,7 +37,7 @@ export function AddBlocklistDialog({ onCreated }: AddBlocklistDialogProps) {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedPattern = pattern.trim();
-    const validation = validateBlocklistPattern(trimmedPattern);
+    const validation = validateBlocklistPattern(trimmedPattern, kind);
     if (!validation.valid) {
       setError(validation.error || 'Invalid pattern.');
       return;
@@ -44,7 +48,7 @@ export function AddBlocklistDialog({ onCreated }: AddBlocklistDialogProps) {
 
     try {
       const normalizedPattern = normalizeBlocklistPattern(trimmedPattern);
-      const entry = await blocklistService.createBlocklistEntry({ pattern: normalizedPattern });
+      const entry = await blocklistService.createBlocklistEntry({ pattern: normalizedPattern, kind });
       setPattern('');
       setOpen(false);
       onCreated?.(entry);
@@ -63,16 +67,14 @@ export function AddBlocklistDialog({ onCreated }: AddBlocklistDialogProps) {
   const formContent = (
     <form className="space-y-4" onSubmit={handleSubmit}>
       <div className="space-y-2">
-        <Label htmlFor="blocklist-pattern">Sender pattern</Label>
+        <Label htmlFor={fieldId}>{text.fieldLabel}</Label>
         <Input
-          id="blocklist-pattern"
-          placeholder="*@example.com or sender@example.com"
+          id={fieldId}
+          placeholder={text.placeholder}
           value={pattern}
           onChange={(event) => setPattern(event.target.value)}
         />
-        <p className="text-xs text-muted-foreground">
-          Use * as a wildcard. The pattern must include exactly one @ and is case-insensitive.
-        </p>
+        <p className="text-xs text-muted-foreground">{text.hint}</p>
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -82,7 +84,7 @@ export function AddBlocklistDialog({ onCreated }: AddBlocklistDialogProps) {
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Adding...' : 'Add to blocklist'}
+          {isSubmitting ? 'Adding...' : text.addButton}
         </Button>
       </div>
     </form>
@@ -91,7 +93,7 @@ export function AddBlocklistDialog({ onCreated }: AddBlocklistDialogProps) {
   const triggerButton = (
     <Button>
       <Plus className="h-4 w-4 mr-2" />
-      Add to blocklist
+      {text.addButton}
     </Button>
   );
 
@@ -101,9 +103,9 @@ export function AddBlocklistDialog({ onCreated }: AddBlocklistDialogProps) {
         <DrawerTrigger asChild>{triggerButton}</DrawerTrigger>
         <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="text-left">
-            <DrawerTitle>Add a blocklist entry</DrawerTitle>
+            <DrawerTitle>{text.addTitle}</DrawerTitle>
             <DrawerDescription>
-              Block sender patterns that should be ignored by DMARCo.
+              {text.addDescription}
             </DrawerDescription>
           </DrawerHeader>
           <div className="px-4 pb-6">{formContent}</div>
@@ -117,9 +119,9 @@ export function AddBlocklistDialog({ onCreated }: AddBlocklistDialogProps) {
       <DialogTrigger asChild>{triggerButton}</DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add a blocklist entry</DialogTitle>
+          <DialogTitle>{text.addTitle}</DialogTitle>
           <DialogDescription>
-            Block sender patterns that should be ignored by DMARCo.
+            {text.addDescription}
           </DialogDescription>
         </DialogHeader>
         {formContent}

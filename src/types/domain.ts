@@ -11,6 +11,16 @@ export interface DomainApi {
   dmarcRecord: string | null;
   isConfiguredCorrectly: boolean | null;
   protectionLevel: ProtectionLevel;
+  // The first of the checks in a row that found no trace of the domain in
+  // DNS; null while the last check found it.
+  missingSince?: ApiDateObject | string | null;
+  // Set after three days missing from DNS; null while the domain is active.
+  inactiveSince?: ApiDateObject | string | null;
+}
+
+export interface DomainDeleteResponse {
+  blocklisted: boolean;
+  deletedReportCount: number;
 }
 
 export interface DomainsResponse {

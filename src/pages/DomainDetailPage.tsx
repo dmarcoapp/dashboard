@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Shield, Mail, Clock, Calendar, Inbox, XCircle, Info, Copy, Check, FileText, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Shield, Mail, Clock, Calendar, Inbox, XCircle, Info, Copy, Check, FileText, RefreshCw, Trash2, CloudOff } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,8 @@ import { toast } from '@/hooks/use-toast';
 import { parseDmarcRecord, getPolicyDescription, getAlignmentDescription, getFailureOptionsDescription } from '@/lib/dmarc-parser';
 import { DateTimeDisplay } from '@/components/ui/datetime-display';
 import { DomainDetailSkeleton } from '@/components/skeletons';
+import { InactiveDomainBadge } from '@/components/domains/InactiveDomainBadge';
+import { DeleteDomainDialog } from '@/components/domains/DeleteDomainDialog';
 import type { DomainApi, ProtectionLevel } from '@/types/domain';
 
 // The backend refuses a new check for this long after the last one.
@@ -89,7 +91,10 @@ export default function DomainDetailPage() {
       startCooldown(CHECK_COOLDOWN_MS);
       toast({
         title: 'Domain checked',
-        description: updated.dmarcRecord ? 'The DMARC record was read again from DNS.' : 'No DMARC record was found in DNS.',
+        // A domain missing from DNS keeps the record DMARCo saw last.
+        description: updated.missingSince
+          ? 'The domain was not found in DNS.'
+          : updated.dmarcRecord ? 'The DMARC record was read again from DNS.' : 'No DMARC record was found in DNS.',
       });
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {
@@ -149,7 +154,10 @@ export default function DomainDetailPage() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-1">
               <h1 className="text-xl md:text-3xl font-bold tracking-tight truncate">{domain.domain}</h1>
-              <PolicyStrengthBadge level={domain.protectionLevel} />
+              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+                <PolicyStrengthBadge level={domain.protectionLevel} />
+                <InactiveDomainBadge domain={domain} className="text-md" />
+              </div>
             </div>
             <div className="flex flex-col gap-1 text-xs md:text-sm text-muted-foreground">
               <span className="flex items-center gap-2">
@@ -188,8 +196,34 @@ export default function DomainDetailPage() {
             <span className="hidden sm:inline">View Reports</span>
             <span className="sm:hidden">Reports</span>
           </Button>
+          <DeleteDomainDialog
+            domain={domain}
+            onDeleted={() => navigate('/domains', { replace: true })}
+            trigger={
+              <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+                <Trash2 className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Delete</span>
+                <span className="sr-only sm:hidden">Delete</span>
+              </Button>
+            }
+          />
         </div>
       </div>
+
+      {domain.inactiveSince && (
+        <div className="flex items-start gap-3 rounded-lg border bg-muted/50 p-4 text-sm">
+          <CloudOff className="h-5 w-5 shrink-0 text-muted-foreground mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-medium">This domain looks inactive</p>
+            <p className="text-muted-foreground">
+              The daily check has found no trace of it in DNS since{' '}
+              {domain.missingSince ? <DateTimeDisplay date={domain.missingSince} /> : 'three days ago'}, so it
+              may have expired or been deleted. It turns active again when a check finds it. If you no longer need it,
+              delete it with its reports.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* DMARC Record Overview */}
       <Card className="min-w-0 max-w-full overflow-hidden">

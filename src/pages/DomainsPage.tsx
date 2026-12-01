@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, ChevronRight, CircleCheckBig, CircleX, ShieldCheck, ShieldAlert, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
+import { Search, ChevronRight, CircleCheckBig, CircleX, ShieldCheck, ShieldAlert, ArrowUp, ArrowDown, ArrowUpDown, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { domainsService } from '@/services/domains-service';
 import { DateTimeDisplay } from '@/components/ui/datetime-display';
 import { AddDomainDialog } from '@/components/domains/AddDomainDialog';
+import { DeleteDomainDialog } from '@/components/domains/DeleteDomainDialog';
+import { InactiveDomainBadge } from '@/components/domains/InactiveDomainBadge';
 import { TouchTooltip } from '@/components/ui/touch-tooltip';
 import { DomainsPageSkeleton } from '@/components/skeletons';
 import type { DomainApi, DomainsResponse, ProtectionLevel } from '@/types/domain';
@@ -47,6 +49,7 @@ export default function DomainsPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Parse URL params
   const currentPage = parseInt(searchParams.get('page') || '1', 10);
@@ -124,7 +127,16 @@ export default function DomainsPage() {
     };
 
     fetchDomains();
-  }, [currentPage, pageSize, debouncedSearch, sortField, sortDirection]);
+  }, [currentPage, pageSize, debouncedSearch, sortField, sortDirection, refreshKey]);
+
+  const handleDomainDeleted = () => {
+    // The last domain of a page leaves the page empty, so step back one.
+    if (domains.length === 1 && currentPage > 1) {
+      handlePageChange(currentPage - 1);
+      return;
+    }
+    setRefreshKey((key) => key + 1);
+  };
 
   const handleDomainClick = (domain: DomainApi) => {
     navigate(`/domains/${domain.id}`);
@@ -256,7 +268,10 @@ export default function DomainsPage() {
                     className="p-4 rounded-lg border bg-card cursor-pointer hover:bg-muted/50 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="font-medium truncate">{domain.domain || 'Unknown'}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium truncate">{domain.domain || 'Unknown'}</span>
+                        <InactiveDomainBadge domain={domain} className="shrink-0" />
+                      </div>
                       <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                     </div>
                     <div className="text-xs text-muted-foreground">
@@ -358,7 +373,10 @@ export default function DomainsPage() {
                           onClick={() => handleDomainClick(domain)}
                         >
                           <TableCell className="font-bold">
-                            {domain.domain || 'Unknown'}
+                            <div className="flex items-center gap-2">
+                              <span>{domain.domain || 'Unknown'}</span>
+                              <InactiveDomainBadge domain={domain} className="font-normal" />
+                            </div>
                           </TableCell>
                           <TableCell>
                             {renderProtectionLevel(domain.protectionLevel, 'h-4 w-4')}
@@ -394,10 +412,26 @@ export default function DomainsPage() {
                               : 'Never'
                             }
                           </TableCell>
-                          <TableCell>
-                            <Button variant="ghost" size="sm">
-                              <ChevronRight className="h-4 w-4" />
-                            </Button>
+                          <TableCell className="text-right">
+                            <div className="inline-flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
+                              <DeleteDomainDialog
+                                domain={domain}
+                                onDeleted={handleDomainDeleted}
+                                trigger={
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-destructive hover:text-destructive"
+                                    aria-label={`Delete ${domain.domain || 'domain'}`}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                }
+                              />
+                              <Button variant="ghost" size="sm" onClick={() => handleDomainClick(domain)} aria-label="Open">
+                                <ChevronRight className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}

@@ -8,7 +8,7 @@ import type {
   BlocklistResponse,
 } from '@/types/blocklist';
 import type { ApiDateObject } from '@/types/api';
-import { normalizeBlocklistPattern } from '@/lib/blocklist-pattern';
+import { blocklistPatternKind, normalizeBlocklistPattern } from '@/lib/blocklist-pattern';
 import { z } from 'zod';
 
 export interface BlocklistQueryParams {
@@ -26,16 +26,19 @@ let mockBlocklist: BlocklistEntryApi[] = [
   {
     id: '1',
     pattern: 'mailer.example.com',
+    kind: 'domain',
     createdAt: { date: '2025-12-01 08:45:00.000000', timezone_type: 3, timezone: 'UTC' },
   },
   {
     id: '2',
     pattern: 'no-reply@vendor.example',
+    kind: 'sender',
     createdAt: { date: '2025-12-12 11:20:00.000000', timezone_type: 3, timezone: 'UTC' },
   },
   {
     id: '3',
     pattern: '*.tracking.example.org',
+    kind: 'domain',
     createdAt: { date: '2025-12-20 16:05:00.000000', timezone_type: 3, timezone: 'UTC' },
   },
 ];
@@ -89,7 +92,9 @@ export const blocklistService = {
 
       if (params.filter) {
         Object.entries(params.filter).forEach(([key, value]) => {
-          if (key === 'contains:pattern') {
+          if (key === 'eq:kind') {
+            filtered = filtered.filter(entry => (entry.kind ?? blocklistPatternKind(entry.pattern ?? '')) === value);
+          } else if (key === 'contains:pattern') {
             const search = value.toLowerCase();
             filtered = filtered.filter(entry => entry.pattern?.toLowerCase().includes(search));
           } else if (key.endsWith(':createdAt')) {
@@ -129,7 +134,7 @@ export const blocklistService = {
         meta: {
           pageCount: Math.ceil(filtered.length / pageSize),
           totalCount: filtered.length,
-          filterableFields: ['pattern', 'createdAt'],
+          filterableFields: ['pattern', 'kind', 'createdAt'],
           sortableFields: ['pattern', 'createdAt'],
         },
       };
@@ -169,13 +174,14 @@ export const blocklistService = {
       const entry: BlocklistEntryApi = {
         id: String(Date.now()),
         pattern: normalizedPattern,
+        kind: payload.kind,
         createdAt: new Date().toISOString(),
       };
       mockBlocklist = [entry, ...mockBlocklist];
       return entry;
     }
 
-    return apiClient.post<BlocklistEntryApi>(API_ENDPOINTS.blocklist, { pattern: normalizedPattern });
+    return apiClient.post<BlocklistEntryApi>(API_ENDPOINTS.blocklist, { pattern: normalizedPattern, kind: payload.kind });
   },
 
   async deleteBlocklistEntry(id: string): Promise<void> {
