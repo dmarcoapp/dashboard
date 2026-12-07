@@ -19,7 +19,9 @@ EXPOSE 8080
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 # Build stage
-FROM node:20-alpine AS build
+# The built files are the same on every platform, so build them once, natively,
+# instead of under emulation for each platform of the image.
+FROM --platform=$BUILDPLATFORM node:20-alpine AS build
 
 WORKDIR /app
 
