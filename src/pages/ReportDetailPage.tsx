@@ -17,7 +17,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ArrowLeft, Loader2, Calendar, Building2, Globe, Search, X, FileCode, Copy, Check, HelpCircle, Shield, Mail, Filter, Download, Server, Phone, CheckCircle2, AlertTriangle, Fingerprint, Clock3, Trash2 } from 'lucide-react';
 import { ReportDetailSkeleton } from '@/components/skeletons';
-import type { ReportApi, ReportRecordApi, RecordsResponse, SourceIpInfo } from '@/types/api';
+import type { PolicyOverrideReasonApi, ReportApi, ReportRecordApi, RecordsResponse, SourceIpInfo } from '@/types/api';
 import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
 import { DateRangeDisplay, DateTimeDisplay } from '@/components/ui/datetime-display';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -88,6 +88,44 @@ function DkimCell({ auth, domain, selector }: { auth: string | null; domain: str
         )}
       </div>
     </TouchTooltip>
+  );
+}
+
+// The reasons a receiver gives for not applying the policy as published,
+// such as "forwarded" or "mailing_list", with any comment on hover.
+const OVERRIDE_REASON_LABELS: Record<string, string> = {
+  forwarded: 'Forwarded',
+  sampled_out: 'Sampled out',
+  trusted_forwarder: 'Trusted forwarder',
+  mailing_list: 'Mailing list',
+  local_policy: 'Local policy',
+  policy_test_mode: 'Test mode',
+  other: 'Other',
+};
+
+function OverrideReasons({ reasons }: { reasons?: PolicyOverrideReasonApi[] }) {
+  if (!reasons || reasons.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-wrap gap-1">
+      {reasons.map((reason, idx) => {
+        const badge = (
+          <Badge variant="outline" className="text-xs px-1.5 py-0 h-5 font-normal">
+            {OVERRIDE_REASON_LABELS[reason.type] ?? reason.type}
+          </Badge>
+        );
+
+        return reason.comment ? (
+          <TouchTooltip key={idx} side="top" className="max-w-xs" content={<span className="text-xs">{reason.comment}</span>}>
+            <span className="cursor-help">{badge}</span>
+          </TouchTooltip>
+        ) : (
+          <span key={idx}>{badge}</span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -736,8 +774,15 @@ export default function ReportDetailPage() {
                   />
                   <span className="text-sm text-muted-foreground shrink-0">{record.count} messages</span>
                 </div>
+                {record.headerFrom && (
+                  <div className="text-xs mb-2 truncate">
+                    <span className="text-muted-foreground">From:</span>{' '}
+                    <span className="font-mono">{record.headerFrom}</span>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <DispositionBadge disposition={record.disposition} />
+                  <OverrideReasons reasons={record.overrideReasons} />
                   <div className="flex items-center gap-1">
                     <span className="text-muted-foreground">DKIM:</span>
                     <DkimCell 
@@ -767,6 +812,7 @@ export default function ReportDetailPage() {
                 <TableRow className="hover:bg-muted/50 border-b-2">
                   <TableHead className="font-semibold">Source IP</TableHead>
                   <TableHead className="text-right font-semibold">Count</TableHead>
+                  <TableHead className="font-semibold">From</TableHead>
                   <TableHead className="font-semibold">Disposition</TableHead>
                   <TableHead className="font-semibold">DKIM Align</TableHead>
                   <TableHead className="font-semibold">SPF Align</TableHead>
@@ -790,8 +836,12 @@ export default function ReportDetailPage() {
                       />
                     </TableCell>
                     <TableCell className="text-right">{record.count}</TableCell>
+                    <TableCell className="font-mono text-sm">{record.headerFrom ?? '-'}</TableCell>
                     <TableCell>
-                      <DispositionBadge disposition={record.disposition} />
+                      <div className="flex flex-col items-start gap-1">
+                        <DispositionBadge disposition={record.disposition} />
+                        <OverrideReasons reasons={record.overrideReasons} />
+                      </div>
                     </TableCell>
                     <TableCell>
                       <StatusBadge status={record.dkimAlign ?? 'unknown'} />
@@ -809,12 +859,17 @@ export default function ReportDetailPage() {
                     <TableCell>
                       <StatusBadge status={record.spfAuth as 'pass' | 'fail' | 'unknown' ?? 'unknown'} />
                     </TableCell>
-                    <TableCell className="font-mono text-sm">{record.spfDomain ?? '-'}</TableCell>
+                    <TableCell className="font-mono text-sm">
+                      {record.spfDomain || '-'}
+                      {record.envelopeFrom && record.envelopeFrom !== record.spfDomain && (
+                        <div className="text-xs text-muted-foreground">Envelope: {record.envelopeFrom}</div>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
                 {records.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
                       No records found
                     </TableCell>
                   </TableRow>

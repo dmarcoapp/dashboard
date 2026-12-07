@@ -306,6 +306,15 @@ export interface ReportRecordApi {
   dkimSelector: string | null;
   spfAuth: string | null;
   spfDomain: string | null;
+  // Left out by backends from before these were kept.
+  headerFrom?: string | null;
+  envelopeFrom?: string | null;
+  overrideReasons?: PolicyOverrideReasonApi[];
+}
+
+export interface PolicyOverrideReasonApi {
+  type: string;
+  comment: string | null;
 }
 
 export interface PaginationMetaApi {

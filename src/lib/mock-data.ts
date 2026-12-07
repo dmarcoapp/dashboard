@@ -443,6 +443,9 @@ export const mockRecords: ReportRecordApi[] = [
     dkimSelector: 'google',
     spfAuth: 'pass',
     spfDomain: 'example.com',
+    headerFrom: 'example.com',
+    envelopeFrom: 'example.com',
+    overrideReasons: [],
   },
   {
     id: 'record-2',
@@ -463,6 +466,9 @@ export const mockRecords: ReportRecordApi[] = [
     dkimSelector: 'google',
     spfAuth: 'pass',
     spfDomain: 'example.com',
+    headerFrom: 'news.example.com',
+    envelopeFrom: 'bounces.example.com',
+    overrideReasons: [],
   },
   {
     id: 'record-3',
@@ -483,6 +489,9 @@ export const mockRecords: ReportRecordApi[] = [
     dkimSelector: null,
     spfAuth: 'fail',
     spfDomain: 'spoofed-sender.example',
+    headerFrom: 'example.com',
+    envelopeFrom: 'spoofed-sender.example',
+    overrideReasons: [],
   },
   {
     id: 'record-4',
@@ -503,6 +512,9 @@ export const mockRecords: ReportRecordApi[] = [
     dkimSelector: 'selector1',
     spfAuth: 'fail',
     spfDomain: 'other.example',
+    headerFrom: 'example.com',
+    envelopeFrom: 'other.example',
+    overrideReasons: [{ type: 'mailing_list', comment: 'Arrived through a mailing list that rewrites the envelope' }],
   },
 ];
 
