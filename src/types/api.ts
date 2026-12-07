@@ -86,6 +86,8 @@ export interface PlatformSettingsApi {
   uploadEndpointEnabled: boolean;
   webhookEnabled: boolean;
   webhookSecretSet: boolean;
+  // Whether AI assistants may read the reports through the MCP endpoint.
+  mcpEnabled: boolean;
   unusedEnvironment: string[];
   importedFromEnvironment: Record<string, string>;
 }
@@ -105,6 +107,7 @@ export interface PlatformSettingsUpdate {
   uploadEndpointEnabled?: boolean;
   webhookEnabled?: boolean;
   reportAddressDomain?: string;
+  mcpEnabled?: boolean;
 }
 
 export interface TestEmailResultApi {
@@ -181,6 +184,44 @@ export interface ApiIntakeKeyApi {
   lastUsedAt: ApiDateObject | null;
   // Only in the answer that made the key.
   token: string | null;
+}
+
+// What an MCP token lets an assistant do: read, or also use the tools that
+// change something (check a domain, read a mailbox now, edit the blocklist).
+export type McpTokenScope = 'read' | 'read_write';
+
+// A token an AI assistant signs in to the MCP endpoint with.
+export interface McpAccessTokenApi {
+  id: string;
+  name: string;
+  preview: string;
+  scope: McpTokenScope;
+  createdAt: ApiDateObject;
+  lastUsedAt: ApiDateObject | null;
+  // Only in the answer that made the token.
+  token: string | null;
+}
+
+// An app the operator connected to the MCP endpoint with OAuth.
+export interface McpConnectionApi {
+  id: string;
+  name: string;
+  redirectHost: string;
+  scope: McpTokenScope;
+  createdAt: ApiDateObject;
+  lastUsedAt: ApiDateObject | null;
+}
+
+// An app asking to connect, as the authorization page shows it.
+export interface OAuthAuthorizationApi {
+  // The name the app gave itself, which nothing checks.
+  clientName: string;
+  redirectHost: string;
+  asksToWrite: boolean;
+}
+
+export interface OAuthRedirectApi {
+  redirectTo: string;
 }
 
 export interface IntakeAddressApi {

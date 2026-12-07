@@ -15,6 +15,7 @@ import { LoadError } from '@/components/LoadError';
 import { PlatformPageSkeleton } from '@/components/skeletons';
 import { ApiIntakeCard } from '@/components/platform/ApiIntakeCard';
 import { MailboxesCard } from '@/components/platform/MailboxesCard';
+import { McpCard } from '@/components/platform/McpCard';
 import { TimezonePicker } from '@/components/platform/TimezonePicker';
 import { useToast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/api-errors';
@@ -433,7 +434,7 @@ function IntakeSection({ settings, onSaved }: SectionProps) {
   );
 }
 
-const TABS = ['general', 'intake', 'email'] as const;
+const TABS = ['general', 'intake', 'email', 'ai'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function PlatformPage() {
@@ -515,10 +516,12 @@ export default function PlatformPage() {
             onValueChange={(value) => setSearchParams(value === 'general' ? {} : { tab: value }, { replace: true })}
             className="space-y-4"
           >
-            <TabsList>
+            {/* Four tabs are wider than a phone, so they wrap there. */}
+            <TabsList className="h-auto flex-wrap justify-start">
               <TabsTrigger value="general">General</TabsTrigger>
               <TabsTrigger value="intake">Report Intake</TabsTrigger>
               <TabsTrigger value="email">Outgoing Email</TabsTrigger>
+              <TabsTrigger value="ai">AI Access</TabsTrigger>
             </TabsList>
             <TabsContent value="general">
               <GeneralSection settings={settings} onSaved={setSettings} />
@@ -528,6 +531,9 @@ export default function PlatformPage() {
             </TabsContent>
             <TabsContent value="email">
               <EmailSection settings={settings} onSaved={setSettings} />
+            </TabsContent>
+            <TabsContent value="ai">
+              <McpCard settings={settings} onSaved={setSettings} />
             </TabsContent>
           </Tabs>
         </>

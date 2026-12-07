@@ -33,6 +33,12 @@ export const API_ENDPOINTS = {
   intakeKeyById: (id: string) => `/v1/platform/intake/keys/${id}`,
   intakeWebhookSecret: '/v1/platform/intake/webhook-secret',
   intakeAddresses: '/v1/platform/intake/addresses',
+  mcpTokens: '/v1/platform/mcp/tokens',
+  mcpTokenById: (id: string) => `/v1/platform/mcp/tokens/${id}`,
+  mcp: '/v1/mcp',
+  mcpConnections: '/v1/platform/mcp/connections',
+  mcpConnectionById: (id: string) => `/v1/platform/mcp/connections/${id}`,
+  oauthAuthorization: '/v1/oauth/authorization',
   // Called by whatever sends reports in, not by the dashboard.
   intakeReports: '/v1/intake/reports',
   intakeWebhook: '/v1/intake/webhook',

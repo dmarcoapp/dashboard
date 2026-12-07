@@ -108,7 +108,8 @@ class ApiClient {
             retryResponse.status,
             error.detail || error.message || 'Request failed',
             error.error,
-            retryAfterSeconds(retryResponse)
+            retryAfterSeconds(retryResponse),
+            error
           );
         }
 
@@ -126,7 +127,8 @@ class ApiClient {
         response.status,
         error.detail || error.message || 'Request failed',
         error.error,
-        retryAfterSeconds(response)
+        retryAfterSeconds(response),
+        error
       );
     }
 
@@ -200,7 +202,14 @@ function retryAfterSeconds(response: Response): number | undefined {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public error?: string, public retryAfter?: number) {
+  constructor(
+    public status: number,
+    message: string,
+    public error?: string,
+    public retryAfter?: number,
+    // The JSON body of the answer, for errors that carry more than a message.
+    public details?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = 'ApiError';
   }

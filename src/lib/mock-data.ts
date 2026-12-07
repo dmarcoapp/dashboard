@@ -1,4 +1,4 @@
-import type { User, TwoFactorProfile, ReportApi, ReportsResponse, DashboardApi, ReportRecordApi, RecordsResponse, NotificationsApi, PlatformSettingsApi, ApiDateObject, ApiIntakeKeyApi, MailboxApi, MailboxLogEntryApi } from '@/types/api';
+import type { User, TwoFactorProfile, ReportApi, ReportsResponse, DashboardApi, ReportRecordApi, RecordsResponse, NotificationsApi, PlatformSettingsApi, ApiDateObject, ApiIntakeKeyApi, MailboxApi, MailboxLogEntryApi, McpAccessTokenApi, McpConnectionApi } from '@/types/api';
 
 export const mockUser: User = {
   id: 'mock-user-1',
@@ -41,6 +41,7 @@ export const mockPlatformSettings: PlatformSettingsApi = {
   uploadEndpointEnabled: true,
   webhookEnabled: true,
   webhookSecretSet: true,
+  mcpEnabled: false,
   unusedEnvironment: ['MAILER_DSN'],
   importedFromEnvironment: { MAILER_DSN: '2026-11-20T12:00:00+00:00' },
 };
@@ -107,6 +108,29 @@ export const mockApiIntakeKeys: ApiIntakeKeyApi[] = [
     preview: 'dmarco_k3n8q2v7w1x5z9b4_…',
     createdAt: mockDate('2026-11-02 10:00:00'),
     lastUsedAt: mockDate('2026-11-20 06:12:00'),
+    token: null,
+  },
+];
+
+export const mockMcpConnections: McpConnectionApi[] = [
+  {
+    id: '0193a1b2-0000-7000-8000-000000000301',
+    name: 'Claude',
+    redirectHost: 'claude.ai',
+    scope: 'read',
+    createdAt: mockDate('2026-12-03 14:10:00'),
+    lastUsedAt: mockDate('2026-12-06 08:45:00'),
+  },
+];
+
+export const mockMcpTokens: McpAccessTokenApi[] = [
+  {
+    id: '0193a1b2-0000-7000-8000-000000000201',
+    name: 'Claude',
+    preview: 'dmarco_mcp_p4c7m2r9t1w6y3a8_…',
+    scope: 'read',
+    createdAt: mockDate('2026-12-01 09:30:00'),
+    lastUsedAt: null,
     token: null,
   },
 ];

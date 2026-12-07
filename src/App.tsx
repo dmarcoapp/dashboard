@@ -23,6 +23,7 @@ import BlocklistPage from "@/pages/BlocklistPage";
 import ProfilePage from "@/pages/ProfilePage";
 import NotificationsPage from "@/pages/NotificationsPage";
 import PlatformPage from "@/pages/PlatformPage";
+import OAuthAuthorizePage from "@/pages/OAuthAuthorizePage";
 
 import NotFound from "@/pages/NotFound";
 
@@ -45,6 +46,9 @@ const App = () => (
             <Route path="/auth/two-factor" element={<PublicRoute><TwoFactorPage /></PublicRoute>} />
             
             {/* Protected dashboard routes */}
+            {/* Where an app connecting with OAuth sends the operator to allow it. */}
+            <Route path="/oauth/authorize" element={<ProtectedRoute><OAuthAuthorizePage /></ProtectedRoute>} />
+
             <Route path="/" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="reports" element={<ReportsPage />} />

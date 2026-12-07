@@ -1,5 +1,6 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { redirectAfterSignIn } from '@/lib/auth-redirect';
 
 interface PublicRouteProps {
   children: React.ReactNode;
@@ -7,6 +8,7 @@ interface PublicRouteProps {
 
 export function PublicRoute({ children }: PublicRouteProps) {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -16,8 +18,10 @@ export function PublicRoute({ children }: PublicRouteProps) {
     );
   }
 
+  // Signing in makes this page give way, so it sends the browser on to where
+  // the sign-in was for, not always to the dashboard.
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={redirectAfterSignIn(location.state)} replace />;
   }
 
   return <>{children}</>;

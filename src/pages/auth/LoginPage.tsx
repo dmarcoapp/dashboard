@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { redirectAfterSignIn } from '@/lib/auth-redirect';
 import { authService } from '@/services/auth-service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,13 +28,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [accountExists, setAccountExists] = useState<boolean | null>(null);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const authState = location.state as
-    | { from?: { pathname?: string; search?: string; hash?: string }; redirectTo?: string }
-    | null;
-  const redirectTo = authState?.redirectTo
-    ?? (authState?.from
-      ? `${authState.from.pathname ?? ''}${authState.from.search ?? ''}${authState.from.hash ?? ''}`
-      : '/dashboard');
+  const redirectTo = redirectAfterSignIn(location.state);
 
   // Accounts are created on the server, so on a fresh install there is nobody
   // to sign in as. Say so instead of letting every attempt fail. A backend too
@@ -70,7 +65,7 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       await login(email, password);
-      navigate(redirectTo || '/dashboard', { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       if (error instanceof ApiError && error.error === 'two_factor_required') {
         navigate('/auth/two-factor', {

@@ -42,7 +42,7 @@ interface SectionProps {
   onSaved: (settings: PlatformSettingsApi) => void;
 }
 
-function CopyField({ value, label }: { value: string; label: string }) {
+export function CopyField({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -61,7 +61,7 @@ function CopyField({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Example({ children }: { children: string }) {
+export function Example({ children }: { children: string }) {
   return (
     <div className="space-y-2">
       <Label>Example</Label>
