@@ -42,6 +42,7 @@ export const mockPlatformSettings: PlatformSettingsApi = {
   webhookEnabled: true,
   webhookSecretSet: true,
   mcpEnabled: false,
+  updateCheckEnabled: true,
   unusedEnvironment: ['MAILER_DSN'],
   importedFromEnvironment: { MAILER_DSN: '2026-11-20T12:00:00+00:00' },
 };

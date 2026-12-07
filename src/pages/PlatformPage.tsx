@@ -19,6 +19,7 @@ import { McpCard } from '@/components/platform/McpCard';
 import { NotificationsSection } from '@/components/platform/NotificationsSection';
 import { TimezonePicker } from '@/components/platform/TimezonePicker';
 import { useToast } from '@/hooks/use-toast';
+import { VERSION_QUERY_KEY } from '@/hooks/use-version';
 import { describeError } from '@/lib/api-errors';
 import { PLATFORM_SETTINGS_QUERY_KEY, browserTimezone } from '@/lib/timezone';
 import { AlertTriangle, Inbox, Info, Loader2, Mail, Send, SlidersHorizontal } from 'lucide-react';
@@ -39,22 +40,26 @@ interface SectionProps {
 
 function GeneralSection({ settings, onSaved }: SectionProps) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const legacy = settings.mode === 'legacy';
   const [retention, setRetention] = useState(String(settings.reportRetentionDays));
   const [ipLookupEnabled, setIpLookupEnabled] = useState(settings.ipLookupEnabled);
   const [displayTimezone, setDisplayTimezone] = useState(settings.displayTimezone);
+  const [updateCheckEnabled, setUpdateCheckEnabled] = useState(settings.updateCheckEnabled);
   const [isSaving, setIsSaving] = useState(false);
   const isDirty =
     retention !== String(settings.reportRetentionDays) ||
     ipLookupEnabled !== settings.ipLookupEnabled ||
-    displayTimezone !== settings.displayTimezone;
+    displayTimezone !== settings.displayTimezone ||
+    updateCheckEnabled !== settings.updateCheckEnabled;
   const ownTimezone = browserTimezone();
 
   useEffect(() => {
     setRetention(String(settings.reportRetentionDays));
     setIpLookupEnabled(settings.ipLookupEnabled);
     setDisplayTimezone(settings.displayTimezone);
-  }, [settings.reportRetentionDays, settings.ipLookupEnabled, settings.displayTimezone]);
+    setUpdateCheckEnabled(settings.updateCheckEnabled);
+  }, [settings.reportRetentionDays, settings.ipLookupEnabled, settings.displayTimezone, settings.updateCheckEnabled]);
 
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -66,7 +71,10 @@ function GeneralSection({ settings, onSaved }: SectionProps) {
 
     setIsSaving(true);
     try {
-      onSaved(await platformService.updateSettings({ reportRetentionDays: days, ipLookupEnabled, displayTimezone }));
+      onSaved(
+        await platformService.updateSettings({ reportRetentionDays: days, ipLookupEnabled, displayTimezone, updateCheckEnabled }),
+      );
+      await queryClient.invalidateQueries({ queryKey: VERSION_QUERY_KEY });
       toast({ title: 'Settings saved' });
     } catch (error) {
       toast({ variant: 'destructive', title: 'Failed to save the settings', description: describeError(error) });
@@ -82,7 +90,7 @@ function GeneralSection({ settings, onSaved }: SectionProps) {
           <SlidersHorizontal className="h-5 w-5 shrink-0" />
           General
         </CardTitle>
-        <CardDescription>Report retention, sender lookups, and the time zone</CardDescription>
+        <CardDescription>Report retention, sender lookups, the time zone, and update checks</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-6">
@@ -139,6 +147,23 @@ function GeneralSection({ settings, onSaved }: SectionProps) {
               onCheckedChange={setIpLookupEnabled}
               disabled={legacy}
               aria-label="Toggle IP address lookups"
+            />
+          </div>
+
+          <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-4">
+            <div className="space-y-1">
+              <Label htmlFor="update-check" className="text-base">Update Check</Label>
+              <p className="text-sm text-muted-foreground">
+                Asks GitHub once a day for the latest DMARCo release, and shows in the sidebar when a newer one is
+                out. GitHub sees the server's IP address, and that DMARCo asked.
+              </p>
+            </div>
+            <Switch
+              id="update-check"
+              checked={updateCheckEnabled}
+              onCheckedChange={setUpdateCheckEnabled}
+              disabled={legacy}
+              aria-label="Toggle the update check"
             />
           </div>
 

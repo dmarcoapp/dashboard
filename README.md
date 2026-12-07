@@ -136,6 +136,8 @@ VITE_MOCK_MODE=false
 - `VITE_API_BASE_URL`: base URL of the DMARCo-compatible backend API
 - `VITE_MOCK_MODE`: set to `true` to use bundled mock data, or `false` to call
   the real API
+- `VITE_APP_VERSION`: the version shown in the sidebar. The release image sets
+  it from the release tag; without it the dashboard shows the backend's version
 
 Runtime values take precedence over build-time values. For local exploration,
 leave `VITE_API_BASE_URL` empty and set `VITE_MOCK_MODE=true`. For a real

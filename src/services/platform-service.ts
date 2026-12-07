@@ -2,7 +2,7 @@ import { apiClient } from '@/lib/api-client';
 import { API_ENDPOINTS } from '@/lib/api-config';
 import { appConfig, mockDelay } from '@/lib/app-config';
 import { mockPlatformSettings, mockUser } from '@/lib/mock-data';
-import type { PlatformSettingsApi, PlatformSettingsUpdate, TestEmailResultApi } from '@/types/api';
+import type { PlatformSettingsApi, PlatformSettingsUpdate, TestEmailResultApi, VersionApi } from '@/types/api';
 
 let currentMockSettings: PlatformSettingsApi = { ...mockPlatformSettings };
 
@@ -51,6 +51,7 @@ const applyMockUpdate = (settings: PlatformSettingsApi, update: PlatformSettings
   if (update.uploadEndpointEnabled !== undefined) next.uploadEndpointEnabled = update.uploadEndpointEnabled;
   if (update.webhookEnabled !== undefined) next.webhookEnabled = update.webhookEnabled;
   if (update.mcpEnabled !== undefined) next.mcpEnabled = update.mcpEnabled;
+  if (update.updateCheckEnabled !== undefined) next.updateCheckEnabled = update.updateCheckEnabled;
   if (update.reportAddressDomain !== undefined) {
     const domain = update.reportAddressDomain.trim().toLowerCase();
     const localPart = settings.reportAddress?.split('@')[0] ?? 'xxxxxxxxxxxxxx';
@@ -84,6 +85,21 @@ export const platformService = {
       return currentMockSettings;
     }
     return apiClient.patch<PlatformSettingsApi>(API_ENDPOINTS.platformSettings, update);
+  },
+
+  async getVersion(): Promise<VersionApi> {
+    if (appConfig.mockMode) {
+      await mockDelay();
+      const enabled = currentMockSettings.updateCheckEnabled;
+      return {
+        version: '0.10',
+        updateCheckEnabled: enabled,
+        latestBackend: enabled ? '0.11' : null,
+        latestDashboard: enabled ? '0.11' : null,
+        checkedAt: enabled ? new Date().toISOString() : null,
+      };
+    }
+    return apiClient.get<VersionApi>(API_ENDPOINTS.platformVersion);
   },
 
   async sendTestEmail(): Promise<TestEmailResultApi> {

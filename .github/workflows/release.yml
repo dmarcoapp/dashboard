@@ -80,6 +80,7 @@ jobs:
           push: true
           build-args: |
             VITE_MOCK_MODE=false
+            VITE_APP_VERSION=${{ github.event.release.tag_name }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=dashboard

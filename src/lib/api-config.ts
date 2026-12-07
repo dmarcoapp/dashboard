@@ -35,6 +35,7 @@ export const API_ENDPOINTS = {
   // Platform
   platformSettings: '/v1/platform/settings',
   platformTestEmail: '/v1/platform/mailer/test',
+  platformVersion: '/v1/platform/version',
   mailboxes: '/v1/platform/intake/mailboxes',
   mailboxById: (id: string) => `/v1/platform/intake/mailboxes/${id}`,
   mailboxTest: (id: string) => `/v1/platform/intake/mailboxes/${id}/test`,

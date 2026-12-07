@@ -30,6 +30,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { VersionFooter } from '@/components/layout/VersionFooter';
 
 const navigationItems = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
@@ -55,7 +56,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" className="w-72 p-0">
+      <SheetContent side="left" className="flex w-72 flex-col gap-0 p-0">
         <SheetHeader className="border-b border-border px-4 py-4">
           <SheetTitle asChild>
             <Link 
@@ -71,7 +72,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
           </SheetTitle>
         </SheetHeader>
         
-        <ScrollArea className="h-[calc(100vh-5rem)]">
+        <ScrollArea className="min-h-0 flex-1">
           <div className="px-2 py-4 space-y-4">
             <div>
               <p className="px-3 text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
@@ -120,6 +121,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
             </div>
           </div>
         </ScrollArea>
+        <VersionFooter className="border-t border-border px-4 py-3" />
       </SheetContent>
     </Sheet>
   );
@@ -200,13 +202,7 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">
-        <div className="px-2 py-4">
-          {!collapsed && (
-            <p className="text-xs text-sidebar-foreground/60">
-              DMARC Report Analyzer | Beta
-            </p>
-          )}
-        </div>
+        {!collapsed && <VersionFooter className="px-2 py-2" />}
       </SidebarFooter>
     </Sidebar>
   );

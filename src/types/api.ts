@@ -88,8 +88,21 @@ export interface PlatformSettingsApi {
   webhookSecretSet: boolean;
   // Whether AI assistants may read the reports through the MCP endpoint.
   mcpEnabled: boolean;
+  // Whether the backend asks GitHub once a day for the latest release.
+  updateCheckEnabled: boolean;
   unusedEnvironment: string[];
   importedFromEnvironment: Record<string, string>;
+}
+
+// The backend's version, and the latest releases on GitHub while the update
+// check is on. Versions have no leading "v"; "dev" is a build not made from a
+// release.
+export interface VersionApi {
+  version: string;
+  updateCheckEnabled: boolean;
+  latestBackend: string | null;
+  latestDashboard: string | null;
+  checkedAt: string | null;
 }
 
 // A field left out stays as it is. An empty string clears it.
@@ -108,6 +121,7 @@ export interface PlatformSettingsUpdate {
   webhookEnabled?: boolean;
   reportAddressDomain?: string;
   mcpEnabled?: boolean;
+  updateCheckEnabled?: boolean;
 }
 
 export interface TestEmailResultApi {
