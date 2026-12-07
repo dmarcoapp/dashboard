@@ -16,6 +16,7 @@ import { PlatformPageSkeleton } from '@/components/skeletons';
 import { ApiIntakeCard } from '@/components/platform/ApiIntakeCard';
 import { MailboxesCard } from '@/components/platform/MailboxesCard';
 import { McpCard } from '@/components/platform/McpCard';
+import { NotificationsSection } from '@/components/platform/NotificationsSection';
 import { TimezonePicker } from '@/components/platform/TimezonePicker';
 import { useToast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/api-errors';
@@ -434,7 +435,7 @@ function IntakeSection({ settings, onSaved }: SectionProps) {
   );
 }
 
-const TABS = ['general', 'intake', 'email', 'ai'] as const;
+const TABS = ['general', 'intake', 'email', 'notifications', 'ai'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function PlatformPage() {
@@ -521,6 +522,7 @@ export default function PlatformPage() {
               <TabsTrigger value="general">General</TabsTrigger>
               <TabsTrigger value="intake">Report Intake</TabsTrigger>
               <TabsTrigger value="email">Outgoing Email</TabsTrigger>
+              <TabsTrigger value="notifications">Notifications</TabsTrigger>
               <TabsTrigger value="ai">AI Access</TabsTrigger>
             </TabsList>
             <TabsContent value="general">
@@ -531,6 +533,9 @@ export default function PlatformPage() {
             </TabsContent>
             <TabsContent value="email">
               <EmailSection settings={settings} onSaved={setSettings} />
+            </TabsContent>
+            <TabsContent value="notifications">
+              <NotificationsSection settings={settings} />
             </TabsContent>
             <TabsContent value="ai">
               <McpCard settings={settings} onSaved={setSettings} />

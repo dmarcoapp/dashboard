@@ -57,12 +57,17 @@ API key, or a mail gateway posting to the backend's webhook.
   level, and DKIM and SPF alignment
 - Blocklist management
 - A Platform page for report retention, IP lookups, the time zone, outgoing
-  mail, IMAP mailboxes, the API's upload endpoint and webhook, and AI access
+  mail, IMAP mailboxes, the API's upload endpoint and webhook, notification
+  channels, and AI access
+- A notification center with a badge for the unseen ones, and a banner that
+  keeps account security notifications in view until they are confirmed
+- Notification channels for email, ntfy, Discord, and webhooks, with a test
+  send and a table of which kinds go where
 - AI access over MCP: the endpoint's switch, MCP tokens, the apps connected
   with OAuth, and the page where the operator allows an app to connect
 - Dates and times in the time zone set on the Platform page, with UTC on hover
-- Login with optional two-factor authentication by authenticator app, profile,
-  and notification settings
+- Login with optional two-factor authentication by authenticator app, and the
+  profile
 - Responsive layout for desktop and mobile
 
 ## Requirements
@@ -143,10 +148,12 @@ source is `http://localhost:8000`.
 The dashboard calls these endpoint groups:
 
 - `/v1/auth/*` for login, token refresh, and whether an account exists yet
-- `/v1/user/*` for profile, logout, 2FA, and notifications
+- `/v1/user/*` for profile, logout, 2FA, and the sign-in alert email switch
+- `/v1/notifications` for the notification center, its unseen count, and
+  confirming account security notifications
 - `/v1/platform/*` for the platform settings, the test email, mailboxes, API
-  keys, the webhook secret, the addresses reports can go to, MCP tokens, and
-  the apps connected over MCP
+  keys, the webhook secret, the addresses reports can go to, notification
+  channels, MCP tokens, and the apps connected over MCP
 - `/v1/oauth/authorization` for the request of an app that asks to connect, and
   the operator's answer
 - `/v1/dmarc/reports` for report lists, report detail, records, XML, and

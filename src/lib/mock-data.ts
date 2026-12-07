@@ -1,4 +1,4 @@
-import type { User, TwoFactorProfile, ReportApi, ReportsResponse, DashboardApi, ReportRecordApi, RecordsResponse, NotificationsApi, PlatformSettingsApi, ApiDateObject, ApiIntakeKeyApi, MailboxApi, MailboxLogEntryApi, McpAccessTokenApi, McpConnectionApi } from '@/types/api';
+import type { User, TwoFactorProfile, ReportApi, ReportsResponse, DashboardApi, ReportRecordApi, RecordsResponse, NotificationsApi, PlatformSettingsApi, ApiDateObject, ApiIntakeKeyApi, MailboxApi, MailboxLogEntryApi, McpAccessTokenApi, McpConnectionApi, NotificationApi, NotificationChannelApi, NotificationEventApi } from '@/types/api';
 
 export const mockUser: User = {
   id: 'mock-user-1',
@@ -538,3 +538,130 @@ export const mockRecordsResponse = (reportId: string): RecordsResponse => {
     },
   };
 };
+
+export const mockNotificationEvents: NotificationEventApi[] = [
+  { event: 'weekly_overview', label: 'Weekly overview', description: "What last week's reports came down to, every Tuesday.", routable: true },
+  { event: 'mailbox_failing', label: 'Mailbox cannot be read', description: 'A mailbox failed to be read 3 times in a row.', routable: true },
+  { event: 'mailbox_recovered', label: 'Mailbox can be read again', description: 'A mailbox that kept failing was read again.', routable: true },
+  { event: 'domain_inactive', label: 'Domain gone from DNS', description: 'A domain had no DNS records on three checks over three days.', routable: true },
+  { event: 'login_unusual', label: 'Sign-in from a new address', description: 'Someone signed in from an address the account has not used before.', routable: false },
+  { event: 'password_changed', label: 'Password changed', description: 'The account password was changed.', routable: false },
+  { event: 'two_factor_enabled', label: 'Authenticator app turned on', description: 'Sign-in now asks for a code from an authenticator app.', routable: false },
+  { event: 'two_factor_disabled', label: 'Authenticator app turned off', description: 'Sign-in no longer asks for a code from an authenticator app.', routable: false },
+];
+
+export const mockNotificationChannels: NotificationChannelApi[] = [
+  {
+    id: '0193a000-0000-7000-8000-000000000001',
+    type: 'email',
+    name: 'Email',
+    enabled: true,
+    events: ['domain_inactive', 'mailbox_failing', 'mailbox_recovered', 'weekly_overview'],
+    config: { address: null },
+    configUnreadable: false,
+    lastSentAt: mockDate('2026-12-01 06:00:04'),
+    lastError: null,
+    lastErrorAt: null,
+    createdAt: mockDate('2026-10-01 09:00:00'),
+  },
+  {
+    id: '0193a000-0000-7000-8000-000000000002',
+    type: 'ntfy',
+    name: 'Phone',
+    enabled: true,
+    events: ['domain_inactive', 'mailbox_failing', 'mailbox_recovered'],
+    config: { serverUrl: 'https://ntfy.sh', topic: 'dmarco-k7Qx2mPa9', username: null, hasToken: false, hasPassword: false },
+    configUnreadable: false,
+    lastSentAt: mockDate('2026-12-05 08:15:02'),
+    lastError: null,
+    lastErrorAt: null,
+    createdAt: mockDate('2026-12-02 10:00:00'),
+  },
+];
+
+export const mockNotifications: NotificationApi[] = [
+  {
+    id: '0193a100-0000-7000-8000-000000000004',
+    event: 'login_unusual',
+    severity: 'critical',
+    title: 'Sign-in from a new address',
+    body: 'Your account was signed in to from an IP address it has not used before. If it was not you, set a new password on your server right away: docker compose exec php bin/console app:user:reset-password',
+    facts: [
+      { label: 'IP address', value: '203.0.113.42' },
+      { label: 'Device', value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Firefox/133.0' },
+    ],
+    linkPath: '/notifications',
+    details: null,
+    deliveries: [],
+    needsAcknowledgment: true,
+    confirmableHere: true,
+    createdAt: mockDate('2026-12-06 19:42:10'),
+    seenAt: null,
+    acknowledgedAt: null,
+  },
+  {
+    id: '0193a100-0000-7000-8000-000000000003',
+    event: 'mailbox_failing',
+    severity: 'warning',
+    title: 'Mailbox "Postmaster" cannot be read',
+    body: 'DMARCo failed to read it 3 times in a row. Reports wait in the mailbox until it can be read again. The mailbox log on the Platform page says why.',
+    facts: [
+      { label: 'Mailbox', value: 'Postmaster' },
+      { label: 'Server', value: 'imap.example.org' },
+    ],
+    linkPath: '/platform?tab=intake',
+    details: null,
+    deliveries: [
+      { channelId: '0193a000-0000-7000-8000-000000000001', channel: 'Email', type: 'email', status: 'sent', at: '2026-12-05T08:15:03+00:00', error: null },
+      { channelId: '0193a000-0000-7000-8000-000000000002', channel: 'Phone', type: 'ntfy', status: 'sent', at: '2026-12-05T08:15:02+00:00', error: null },
+    ],
+    needsAcknowledgment: false,
+    confirmableHere: true,
+    createdAt: mockDate('2026-12-05 08:15:00'),
+    seenAt: null,
+    acknowledgedAt: null,
+  },
+  {
+    id: '0193a100-0000-7000-8000-000000000002',
+    event: 'domain_inactive',
+    severity: 'warning',
+    title: 'old-brand.example is gone from DNS',
+    body: 'Three checks over three days found no DNS records for the domain, so it may have expired. Its reports stay until you delete the domain. It turns active again if DNS answers for it.',
+    facts: [{ label: 'Domain', value: 'old-brand.example' }],
+    linkPath: '/domains/old-brand.example',
+    details: null,
+    deliveries: [
+      { channelId: '0193a000-0000-7000-8000-000000000001', channel: 'Email', type: 'email', status: 'sent', at: '2026-12-03T02:10:05+00:00', error: null },
+      { channelId: '0193a000-0000-7000-8000-000000000002', channel: 'Phone', type: 'ntfy', status: 'failed', at: '2026-12-03T02:40:05+00:00', error: 'The ntfy server answered 403: forbidden' },
+    ],
+    needsAcknowledgment: false,
+    confirmableHere: true,
+    createdAt: mockDate('2026-12-03 02:10:00'),
+    seenAt: mockDate('2026-12-03 09:00:00'),
+    acknowledgedAt: null,
+  },
+  {
+    id: '0193a100-0000-7000-8000-000000000001',
+    event: 'weekly_overview',
+    severity: 'warning',
+    title: 'DMARC weekly, Nov 24–30: example.org needs attention',
+    body: '96.4% of 10,649 messages passed DMARC. Needs attention: example.org.',
+    facts: [
+      { label: 'Messages', value: '10,649' },
+      { label: 'Passed DMARC', value: '96.4%' },
+      { label: 'Failed, still delivered', value: '312' },
+      { label: 'Blocked by receivers', value: '71' },
+      { label: 'Reports', value: '84' },
+    ],
+    linkPath: '/dashboard',
+    details: 'DMARCo weekly overview, Nov 24–30, 2026 (UTC)\n\nEXAMPLE.ORG NEEDS ATTENTION\n\nexample.org: 312 messages failed DMARC and were still delivered, because its policy is p=none.\nOnce your own senders pass, a p=quarantine policy stops this.',
+    deliveries: [
+      { channelId: '0193a000-0000-7000-8000-000000000001', channel: 'Email', type: 'email', status: 'sent', at: '2026-12-01T06:00:04+00:00', error: null },
+    ],
+    needsAcknowledgment: false,
+    confirmableHere: true,
+    createdAt: mockDate('2026-12-01 06:00:00'),
+    seenAt: mockDate('2026-12-01 08:30:00'),
+    acknowledgedAt: null,
+  },
+];

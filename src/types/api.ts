@@ -374,3 +374,114 @@ export interface ApiError {
   detail: string;
   status_code?: number;
 }
+
+// Notifications
+
+export type NotificationEvent =
+  | 'weekly_overview'
+  | 'mailbox_failing'
+  | 'mailbox_recovered'
+  | 'domain_inactive'
+  | 'login_unusual'
+  | 'password_changed'
+  | 'two_factor_enabled'
+  | 'two_factor_disabled';
+
+export type NotificationSeverity = 'info' | 'warning' | 'critical';
+
+export type NotificationDeliveryStatus = 'pending' | 'sent' | 'failed';
+
+export interface NotificationDeliveryApi {
+  channelId: string;
+  channel: string;
+  type: NotificationChannelType;
+  status: NotificationDeliveryStatus;
+  // ISO 8601.
+  at: string;
+  error: string | null;
+}
+
+export interface NotificationApi {
+  id: string;
+  event: NotificationEvent;
+  severity: NotificationSeverity;
+  title: string;
+  body: string;
+  facts: { label: string; value: string }[];
+  // A dashboard path, such as /domains/example.com.
+  linkPath: string | null;
+  // A longer plain-text version, such as the whole weekly overview.
+  details: string | null;
+  deliveries: NotificationDeliveryApi[];
+  // An account security notification nobody has confirmed yet.
+  needsAcknowledgment: boolean;
+  // Only a sign-in older than the one that raised it can confirm it.
+  confirmableHere: boolean;
+  createdAt: ApiDateObject;
+  seenAt: ApiDateObject | null;
+  acknowledgedAt: ApiDateObject | null;
+}
+
+export interface NotificationsResponse {
+  items: NotificationApi[];
+  meta: PaginationMetaApi;
+}
+
+export interface NotificationSummaryApi {
+  unseen: number;
+  unacknowledged: NotificationApi[];
+}
+
+export interface NotificationEventApi {
+  event: NotificationEvent;
+  label: string;
+  description: string;
+  // Whether a channel can take it. Account security events go only to the
+  // account's email address and the dashboard.
+  routable: boolean;
+}
+
+export type NotificationChannelType = 'email' | 'ntfy' | 'discord' | 'webhook';
+
+// Secrets are never sent back: only whether they are set. Webhook addresses
+// come back shortened.
+export interface NotificationChannelConfigApi {
+  address?: string | null;
+  serverUrl?: string;
+  topic?: string | null;
+  username?: string | null;
+  hasToken?: boolean;
+  hasPassword?: boolean;
+  webhookUrl?: string | null;
+  url?: string | null;
+  hasSecret?: boolean;
+}
+
+export interface NotificationChannelApi {
+  id: string;
+  type: NotificationChannelType;
+  name: string;
+  enabled: boolean;
+  events: NotificationEvent[];
+  config: NotificationChannelConfigApi;
+  configUnreadable: boolean;
+  lastSentAt: ApiDateObject | null;
+  lastError: string | null;
+  lastErrorAt: ApiDateObject | null;
+  createdAt: ApiDateObject | null;
+}
+
+// A field left out stays as it is. In config, null or an empty string removes
+// a setting, and a setting left out keeps its stored value.
+export interface NotificationChannelInput {
+  type?: NotificationChannelType;
+  name?: string;
+  enabled?: boolean;
+  events?: NotificationEvent[];
+  config?: Record<string, string | null>;
+}
+
+export interface ChannelTestResultApi {
+  ok: boolean;
+  error: string | null;
+}

@@ -21,6 +21,17 @@ export const API_ENDPOINTS = {
   disableTwoFactorApp: '/v1/user/profile/2fa/app/disable',
   notifications: '/v1/user/notifications',
 
+  // Notification center
+  notificationList: '/v1/notifications',
+  notificationSummary: '/v1/notifications/summary',
+  notificationsSeen: '/v1/notifications/seen',
+  notificationSeen: (id: string) => `/v1/notifications/${id}/seen`,
+  notificationAcknowledge: (id: string) => `/v1/notifications/${id}/acknowledge`,
+  notificationEvents: '/v1/platform/notifications/events',
+  notificationChannels: '/v1/platform/notifications/channels',
+  notificationChannelById: (id: string) => `/v1/platform/notifications/channels/${id}`,
+  notificationChannelTest: (id: string) => `/v1/platform/notifications/channels/${id}/test`,
+
   // Platform
   platformSettings: '/v1/platform/settings',
   platformTestEmail: '/v1/platform/mailer/test',
