@@ -138,7 +138,7 @@ function GeneralSection({ settings, onSaved }: SectionProps) {
               <Label htmlFor="ip-lookup" className="text-base">IP Address Lookup</Label>
               <p className="text-sm text-muted-foreground">
                 Resolves the owner and country of sending IP addresses via ipwho.is and the regional internet
-                registries. Only the IP addresses are sent.
+                registries, and their names and sending services in reverse DNS. Only the IP addresses are sent.
               </p>
             </div>
             <Switch

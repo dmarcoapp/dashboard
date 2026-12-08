@@ -3,6 +3,8 @@ import { TouchTooltip } from '@/components/ui/touch-tooltip';
 import { Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { TopIpAggregate } from '@/types/api';
+import { SourceHostnameLines } from '@/components/sources/SourceHostname';
+import { sourceLabel } from '@/lib/source-name';
 
 interface TopIpAggregateCardProps {
   title: string;
@@ -22,6 +24,7 @@ function TopIpAggregateSourceIpCell({
 }) {
   const displayIp = item.sourceIp ?? 'Unknown';
   const displayOrgName = item.sourceIpInfo?.orgName ?? orgNameFallback;
+  const displayName = sourceLabel(item.sourceIpInfo) ?? orgNameFallback;
   const displayCountry = item.sourceIpInfo?.orgCountry ?? 'N/A';
   const displayAbuse = item.sourceIpInfo?.orgAbuseEmail ?? 'N/A';
   const displayTech = item.sourceIpInfo?.orgTechEmail ?? 'N/A';
@@ -32,7 +35,7 @@ function TopIpAggregateSourceIpCell({
       className="inline-block max-w-full truncate font-mono text-sm leading-5 text-white underline-offset-2 hover:underline"
     >
       {displayIp}
-      <span className="ml-1 text-white">({displayOrgName})</span>
+      <span className="ml-1 text-white">({displayName})</span>
     </Link>
   ) : (
     <span className="inline-block max-w-full truncate font-mono text-sm leading-5 text-white">{displayIp}</span>
@@ -48,6 +51,7 @@ function TopIpAggregateSourceIpCell({
           <p><span className="text-muted-foreground">Country:</span> {displayCountry}</p>
           <p><span className="text-muted-foreground">Abuse:</span> {displayAbuse}</p>
           <p><span className="text-muted-foreground">Tech:</span> {displayTech}</p>
+          <SourceHostnameLines info={item.sourceIpInfo} />
         </div>
       }
     >

@@ -290,6 +290,12 @@ export interface SourceIpInfo {
   orgCountry: string | null;
   orgAbuseEmail: string | null;
   orgTechEmail: string | null;
+  /** The source's name in reverse DNS. */
+  hostname?: string | null;
+  /** Whether the name resolves back to the source address. */
+  hostnameVerified?: boolean;
+  /** The sending service a verified name belongs to. */
+  service?: string | null;
 }
 
 export interface ReportRecordApi {

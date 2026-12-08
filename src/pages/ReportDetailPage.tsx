@@ -17,6 +17,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ArrowLeft, Loader2, Calendar, Building2, Globe, Search, X, FileCode, Copy, Check, HelpCircle, Shield, Mail, Filter, Download, Server, Phone, CheckCircle2, AlertTriangle, Fingerprint, Clock3, Trash2 } from 'lucide-react';
 import { ReportDetailSkeleton } from '@/components/skeletons';
+import { SourceHostnameLines } from '@/components/sources/SourceHostname';
+import { sourceLabel } from '@/lib/source-name';
 import type { PolicyOverrideReasonApi, ReportApi, ReportRecordApi, RecordsResponse, SourceIpInfo } from '@/types/api';
 import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
 import { DateRangeDisplay, DateTimeDisplay } from '@/components/ui/datetime-display';
@@ -147,7 +149,8 @@ function SourceIpCell({
     return <span className="text-muted-foreground">-</span>;
   }
 
-  const hasInfo = info && (info.orgName || info.orgCountry || info.orgAbuseEmail || info.orgTechEmail);
+  const hasInfo = info && (info.orgName || info.orgCountry || info.orgAbuseEmail || info.orgTechEmail || info.hostname);
+  const label = sourceLabel(info);
 
   const content = linkTo ? (
     <Link
@@ -155,15 +158,15 @@ function SourceIpCell({
       className={`underline-offset-2 hover:underline ${className ?? ''}`}
     >
       {ip}
-      {showOrgName && info?.orgName && (
-        <span className="text-muted-foreground ml-1">({info.orgName})</span>
+      {showOrgName && label && (
+        <span className="text-muted-foreground ml-1">({label})</span>
       )}
     </Link>
   ) : (
     <span className={className}>
       {ip}
-      {showOrgName && info?.orgName && (
-        <span className="text-muted-foreground ml-1">({info.orgName})</span>
+      {showOrgName && label && (
+        <span className="text-muted-foreground ml-1">({label})</span>
       )}
     </span>
   );
@@ -190,6 +193,7 @@ function SourceIpCell({
           {info?.orgTechEmail && (
             <p><span className="text-muted-foreground">Tech:</span> {info.orgTechEmail}</p>
           )}
+          <SourceHostnameLines info={info} />
         </div>
       }
     >

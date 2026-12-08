@@ -13,6 +13,9 @@ export const sourceIpInfoSchema = z.object({
   orgCountry: z.string().nullable(),
   orgAbuseEmail: z.string().nullable(),
   orgTechEmail: z.string().nullable(),
+  hostname: z.string().nullish(),
+  hostnameVerified: z.boolean().optional(),
+  service: z.string().nullish(),
 });
 
 export const topIpAggregateSchema = z.object({
