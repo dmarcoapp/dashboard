@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Shield, Mail, Clock, Calendar, Inbox, XCircle, Info, Copy, Check, FileText, RefreshCw, Trash2, CloudOff } from 'lucide-react';
+import { ArrowLeft, Shield, Mail, Clock, Calendar, Inbox, XCircle, Info, Copy, Check, FileText, RefreshCw, Trash2, CloudOff, Wrench } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,7 @@ import { DateTimeDisplay } from '@/components/ui/datetime-display';
 import { DomainDetailSkeleton } from '@/components/skeletons';
 import { InactiveDomainBadge } from '@/components/domains/InactiveDomainBadge';
 import { DeleteDomainDialog } from '@/components/domains/DeleteDomainDialog';
+import { DmarcRecordBuilderDialog } from '@/components/domains/DmarcRecordBuilderDialog';
 import type { DomainApi, ProtectionLevel } from '@/types/domain';
 
 // The backend refuses a new check for this long after the last one.
@@ -228,12 +229,26 @@ export default function DomainDetailPage() {
       {/* DMARC Record Overview */}
       <Card className="min-w-0 max-w-full overflow-hidden">
         <CardHeader className="p-4 md:p-6">
-          <div className="flex items-center gap-3">
-            <Shield className="h-5 w-5 shrink-0" />
-            <div>
-              <CardTitle className="text-base md:text-lg">DMARC Record</CardTitle>
-              <CardDescription className="text-xs md:text-sm">Current DMARC configuration for this domain</CardDescription>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <Shield className="h-5 w-5 shrink-0" />
+              <div>
+                <CardTitle className="text-base md:text-lg">DMARC Record</CardTitle>
+                <CardDescription className="text-xs md:text-sm">Current DMARC configuration for this domain</CardDescription>
+              </div>
             </div>
+            {domain.domain && (
+              <DmarcRecordBuilderDialog
+                domain={domain.domain}
+                record={domain.dmarcRecord}
+                trigger={(
+                  <Button variant="outline" size="sm" className="shrink-0">
+                    <Wrench className="h-4 w-4 sm:mr-2" />
+                    <span className="hidden sm:inline">{domain.dmarcRecord ? 'Change record' : 'Build record'}</span>
+                  </Button>
+                )}
+              />
+            )}
           </div>
         </CardHeader>
         <CardContent className="p-4 md:p-6 pt-0 md:pt-0 space-y-4">

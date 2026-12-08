@@ -55,7 +55,8 @@ API key, or a mail gateway posting to the backend's webhook.
   preview, and bulk deletion
 - The records of the filtered reports exported as CSV or JSON
 - Domain list and per-domain pages with the published DMARC record, a protection
-  level, and DKIM and SPF alignment
+  level, and DKIM and SPF alignment, and a form that composes a new record from
+  the published one
 - Blocklist management
 - A Platform page for report retention, IP lookups, the time zone, outgoing
   mail, IMAP mailboxes, the API's upload endpoint and webhook, notification
