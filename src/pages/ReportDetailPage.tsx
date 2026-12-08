@@ -376,6 +376,15 @@ export default function ReportDetailPage() {
                   <CheckCircle2 className="h-4 w-4 md:h-5 md:w-5 text-success shrink-0 cursor-help" />
                 </TouchTooltip>
               )}
+              {report.recovered && (
+                <TouchTooltip
+                  side="right"
+                  className="max-w-xs font-sans"
+                  content={<p className="text-xs">Read from damaged XML: the report was not well-formed, so some of its records may be missing. A complete copy that arrives later takes its place.</p>}
+                >
+                  <AlertTriangle className="h-4 w-4 md:h-5 md:w-5 text-warning shrink-0 cursor-help" />
+                </TouchTooltip>
+              )}
             </div>
             <div className="mt-1 flex flex-col gap-1">
               {reportIdValue.length > 32 ? (
@@ -395,11 +404,11 @@ export default function ReportDetailPage() {
                   ID: {reportIdValue}
                 </p>
               )}
-              <p className="inline-flex items-center gap-1 text-xs md:text-sm text-muted-foreground">
+              <div className="inline-flex items-center gap-1 text-xs md:text-sm text-muted-foreground">
                 <Clock3 className="h-3.5 w-3.5 shrink-0" />
                 Received: <DateTimeDisplay date={report.receivedAt ?? null} />
                 {report.source && <ReportSourceBadge source={report.source} className="ml-1" />}
-              </p>
+              </div>
             </div>
           </div>
         </div>

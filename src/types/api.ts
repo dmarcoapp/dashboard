@@ -270,6 +270,8 @@ export interface ReportApi {
   reportingOrganizationExtraContact: string | null;
   reportId: string | null;
   isVerified: boolean | null;
+  // Read from XML that was not well-formed: records may be missing.
+  recovered?: boolean;
   beginDate: ApiDateObject | null;
   endDate: ApiDateObject | null;
   domain: string | null;
