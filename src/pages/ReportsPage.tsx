@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
-import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, CheckCircle2, Loader2, Trash2, Search } from 'lucide-react';
+import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, CheckCircle2, Download, Loader2, Trash2, Search } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { ReportApi, ReportsResponse } from '@/types/api';
 import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
 import { DateRangeDisplay } from '@/components/ui/datetime-display';
@@ -139,6 +140,7 @@ export default function ReportsPage() {
   const [singleDeleteTarget, setSingleDeleteTarget] = useState<ReportApi | null>(null);
   const [isDeletingSingle, setIsDeletingSingle] = useState(false);
   const [isDeletingBulk, setIsDeletingBulk] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const urlFilters = useUrlFilters({
     defaultSort: { field: 'endDate', direction: 'desc' },
@@ -312,6 +314,21 @@ export default function ReportsPage() {
     }
   };
 
+  const handleExport = async (format: 'csv' | 'json') => {
+    setIsExporting(true);
+    try {
+      await reportsService.exportRecords(format, dateFiltersToUtc(filtersToApiFormat(), displayTimezone));
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'The records could not be exported',
+        description: error instanceof ApiError ? error.message : 'An error occurred.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   useEffect(() => {
     fetchReports();
   }, [fetchReports, filters, pagination.page, pagination.pageSize, sort.direction, sort.field]);
@@ -345,7 +362,19 @@ export default function ReportsPage() {
               urlFilters={urlFilters}
               showQuickSearch={false}
               actions={(
-                <div className="h-9 min-w-[190px] flex items-center justify-end">
+                <div className="h-9 min-w-[190px] flex items-center justify-end gap-2">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" disabled={isExporting} title="Download the records of the reports these filters select">
+                        {isExporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
+                        Export
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => handleExport('csv')}>Records as CSV</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleExport('json')}>Records as JSON</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   {selectedReportIds.length > 0 && (
                     <Button
                       variant="destructive"

@@ -60,6 +60,7 @@ export const API_ENDPOINTS = {
   reportById: (id: string) => `/v1/dmarc/reports/${id}`,
   reportRecords: (reportId: string) => `/v1/dmarc/reports/${reportId}/records`,
   reportXml: (reportId: string) => `/v1/dmarc/reports/${reportId}/xml`,
+  recordsExport: '/v1/dmarc/records/export',
   
   // Domains
   domains: '/v1/dmarc/domains',

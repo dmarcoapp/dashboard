@@ -63,6 +63,32 @@ export const reportsService = {
     return apiClient.get<ReportApi>(API_ENDPOINTS.reportById(id));
   },
 
+  /**
+   * Downloads the records of the reports the filters select, as CSV or
+   * JSON, and saves them in the browser.
+   */
+  async exportRecords(format: 'csv' | 'json', filter: Record<string, string> = {}): Promise<void> {
+    if (appConfig.mockMode) {
+      await mockDelay();
+      return;
+    }
+
+    const searchParams = new URLSearchParams({ format });
+    Object.entries(filter).forEach(([key, value]) => {
+      searchParams.append(`filter[${key}]`, value);
+    });
+
+    const { blob, filename } = await apiClient.getFile(`${API_ENDPOINTS.recordsExport}?${searchParams.toString()}`);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename ?? `dmarc-records.${format}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  },
+
   async getReportRecords(reportId: string, params: ReportsQueryParams = {}): Promise<RecordsResponse> {
     if (appConfig.mockMode) {
       await mockDelay();

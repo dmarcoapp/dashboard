@@ -166,6 +166,45 @@ class ApiClient {
     return response.text();
   }
 
+  /**
+   * A file the backend sends as a download, with its name from the
+   * Content-Disposition header. Signs in again once when the token expired.
+   */
+  async getFile(endpoint: string): Promise<{ blob: Blob; filename: string | null }> {
+    const send = () => {
+      const headers = new Headers();
+      const tokens = tokenStorage.get();
+      if (tokens?.accessToken) {
+        headers.set('Authorization', `Bearer ${tokens.accessToken}`);
+      }
+      return fetch(`${this.baseUrl}${endpoint}`, { method: 'GET', headers });
+    };
+
+    let response = await send();
+    if (response.status === 401) {
+      if (!this.refreshPromise) {
+        this.refreshPromise = this.refreshTokens();
+      }
+      const refreshed = await this.refreshPromise;
+      this.refreshPromise = null;
+      if (!refreshed) {
+        window.location.href = '/auth/login';
+        throw new ApiError(401, 'Session expired');
+      }
+      response = await send();
+    }
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new ApiError(response.status, error.detail || error.message || 'Request failed', error.error, retryAfterSeconds(response), error);
+    }
+
+    const disposition = response.headers.get('Content-Disposition') ?? '';
+    const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? null;
+
+    return { blob: await response.blob(), filename };
+  }
+
   post<T>(endpoint: string, data?: unknown, options?: RequestOptions): Promise<T> {
     return this.request<T>(endpoint, {
       ...options,

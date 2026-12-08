@@ -53,6 +53,7 @@ API key, or a mail gateway posting to the backend's webhook.
   organizations, source countries, and newly seen domains
 - Report browsing with filtering, sorting, pagination, record details, XML
   preview, and bulk deletion
+- The records of the filtered reports exported as CSV or JSON
 - Domain list and per-domain pages with the published DMARC record, a protection
   level, and DKIM and SPF alignment
 - Blocklist management
