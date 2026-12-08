@@ -339,6 +339,11 @@ export const mockReportsList: ReportApi[] = [
     spPolicy: 'reject',
     pctPolicy: 100,
     npPolicy: null,
+    testingPolicy: 'n',
+    discoveryMethod: 'treewalk',
+    foPolicy: '1',
+    generator: 'Example DMARC Reporter 2.1',
+    reportErrors: ['Records for 2 sources arrived after the report was closed.'],
     lastChecked: null,
     lastError: null,
     isVerified: true,
@@ -474,6 +479,11 @@ export const mockRecords: ReportRecordApi[] = [
     spfDomain: 'example.com',
     headerFrom: 'example.com',
     envelopeFrom: 'example.com',
+    envelopeTo: 'receiver.example',
+    humanResults: [
+      { method: 'dkim', domain: 'example.com', text: 'signature verified' },
+      { method: 'spf', domain: 'example.com', text: 'sender is authorized by the domain' },
+    ],
     overrideReasons: [],
   },
   {

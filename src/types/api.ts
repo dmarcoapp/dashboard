@@ -286,6 +286,16 @@ export interface ReportApi {
   spPolicy: 'none' | 'quarantine' | 'reject' | 'unknown' | null;
   pctPolicy: number | null;
   npPolicy: 'none' | 'quarantine' | 'reject' | 'unknown' | null;
+  // RFC 9990 fields, left out by backends from before they were kept.
+  // "y" when the published policy was in test mode (t=y).
+  testingPolicy?: string | null;
+  // How the receiver found the policy: "psl" or "treewalk".
+  discoveryMethod?: string | null;
+  foPolicy?: string | null;
+  // The software that wrote the report.
+  generator?: string | null;
+  // What the reporter says went wrong while it made the report.
+  reportErrors?: string[];
   sumCount: number | null;
   dmarcCompliance: number | null;
   spfCompliance: number | null;
@@ -322,7 +332,17 @@ export interface ReportRecordApi {
   // Left out by backends from before these were kept.
   headerFrom?: string | null;
   envelopeFrom?: string | null;
+  // The domain the messages were sent to.
+  envelopeTo?: string | null;
+  // The reporter's own words on DKIM and SPF results.
+  humanResults?: AuthHumanResultApi[];
   overrideReasons?: PolicyOverrideReasonApi[];
+}
+
+export interface AuthHumanResultApi {
+  method: 'dkim' | 'spf';
+  domain: string;
+  text: string;
 }
 
 export interface PolicyOverrideReasonApi {

@@ -15,11 +15,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { ArrowLeft, Loader2, Calendar, Building2, Globe, Search, X, FileCode, Copy, Check, HelpCircle, Shield, Mail, Filter, Download, Server, Phone, CheckCircle2, AlertTriangle, Fingerprint, Clock3, Trash2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Calendar, Building2, Globe, Search, X, FileCode, Copy, Check, HelpCircle, Shield, Mail, Filter, Download, Server, Phone, CheckCircle2, AlertTriangle, Fingerprint, Clock3, Trash2, MessageSquare } from 'lucide-react';
 import { ReportDetailSkeleton } from '@/components/skeletons';
 import { SourceHostnameLines } from '@/components/sources/SourceHostname';
 import { sourceLabel } from '@/lib/source-name';
-import type { PolicyOverrideReasonApi, ReportApi, ReportRecordApi, RecordsResponse, SourceIpInfo } from '@/types/api';
+import type { AuthHumanResultApi, PolicyOverrideReasonApi, ReportApi, ReportRecordApi, RecordsResponse, SourceIpInfo } from '@/types/api';
 import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
 import { DateRangeDisplay, DateTimeDisplay } from '@/components/ui/datetime-display';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -128,6 +128,30 @@ function OverrideReasons({ reasons }: { reasons?: PolicyOverrideReasonApi[] }) {
         );
       })}
     </div>
+  );
+}
+
+// The reporter's own words on the DKIM or SPF results of a record.
+function HumanResults({ results, method }: { results?: AuthHumanResultApi[]; method: 'dkim' | 'spf' }) {
+  const notes = (results ?? []).filter((result) => result.method === method);
+  if (notes.length === 0) {
+    return null;
+  }
+
+  return (
+    <TouchTooltip
+      side="top"
+      className="max-w-xs"
+      content={
+        <div className="space-y-1 text-xs">
+          {notes.map((note, idx) => (
+            <p key={idx}><span className="font-mono">{note.domain}</span>: {note.text}</p>
+          ))}
+        </div>
+      }
+    >
+      <MessageSquare className="h-3.5 w-3.5 text-muted-foreground cursor-help shrink-0" aria-label="The reporter's note on this result" />
+    </TouchTooltip>
   );
 }
 
@@ -668,10 +692,21 @@ export default function ReportDetailPage() {
                   <HelpCircle className="h-3 w-3 md:h-3.5 md:w-3.5 text-muted-foreground cursor-help" />
                 </TouchTooltip>
               </div>
-              <div className="text-lg md:text-2xl font-bold">{report.pctPolicy ?? 100}%</div>
-              <p className="text-xs text-muted-foreground hidden md:block">
-                {(report.pctPolicy ?? 100) === 100 ? 'Full enforcement on all emails.' : `Policy applies to ${report.pctPolicy}% of failing emails.`}
-              </p>
+              {report.testingPolicy === 'y' ? (
+                <>
+                  <div className="text-lg md:text-2xl font-bold text-warning">Test mode</div>
+                  <p className="text-xs text-muted-foreground hidden md:block">
+                    t=y: receivers apply a policy one step milder, quarantine for reject and none for quarantine.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="text-lg md:text-2xl font-bold">{report.pctPolicy ?? 100}%</div>
+                  <p className="text-xs text-muted-foreground hidden md:block">
+                    {(report.pctPolicy ?? 100) === 100 ? 'Full enforcement on all emails.' : `Policy applies to ${report.pctPolicy}% of failing emails.`}
+                  </p>
+                </>
+              )}
             </div>
 
             {/* DKIM Alignment */}
@@ -715,6 +750,39 @@ export default function ReportDetailPage() {
             </div>
 
           </div>
+          {(report.discoveryMethod || report.foPolicy || report.generator) && (
+            <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-xs md:text-sm">
+              {report.discoveryMethod && (
+                <div className="flex gap-1">
+                  <dt className="text-muted-foreground">Policy found by:</dt>
+                  <dd>{report.discoveryMethod === 'treewalk' ? 'DNS tree walk' : report.discoveryMethod === 'psl' ? 'Public Suffix List' : report.discoveryMethod}</dd>
+                </div>
+              )}
+              {report.foPolicy && (
+                <div className="flex gap-1">
+                  <dt className="text-muted-foreground">Failure reporting (fo):</dt>
+                  <dd className="font-mono">{report.foPolicy}</dd>
+                </div>
+              )}
+              {report.generator && (
+                <div className="flex gap-1 min-w-0">
+                  <dt className="text-muted-foreground shrink-0">Written by:</dt>
+                  <dd className="truncate">{report.generator}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+          {report.reportErrors && report.reportErrors.length > 0 && (
+            <div className="mt-4 flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs md:text-sm">
+              <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
+              <div className="space-y-1 min-w-0">
+                <p className="font-medium">The reporter noted problems with this report</p>
+                {report.reportErrors.map((error, idx) => (
+                  <p key={idx} className="text-muted-foreground break-words">{error}</p>
+                ))}
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -791,6 +859,12 @@ export default function ReportDetailPage() {
                   <div className="text-xs mb-2 truncate">
                     <span className="text-muted-foreground">From:</span>{' '}
                     <span className="font-mono">{record.headerFrom}</span>
+                    {record.envelopeTo && (
+                      <>
+                        {' '}<span className="text-muted-foreground">To:</span>{' '}
+                        <span className="font-mono">{record.envelopeTo}</span>
+                      </>
+                    )}
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -803,10 +877,12 @@ export default function ReportDetailPage() {
                       domain={record.dkimDomain} 
                       selector={record.dkimSelector} 
                     />
+                    <HumanResults results={record.humanResults} method="dkim" />
                   </div>
                   <div className="flex items-center gap-1">
                     <span className="text-muted-foreground">SPF:</span>
                     <StatusBadge status={record.spfAuth as 'pass' | 'fail' | 'unknown' ?? 'unknown'} />
+                    <HumanResults results={record.humanResults} method="spf" />
                   </div>
                 </div>
               </div>
@@ -849,7 +925,12 @@ export default function ReportDetailPage() {
                       />
                     </TableCell>
                     <TableCell className="text-right">{record.count}</TableCell>
-                    <TableCell className="font-mono text-sm">{record.headerFrom ?? '-'}</TableCell>
+                    <TableCell className="font-mono text-sm">
+                      {record.headerFrom ?? '-'}
+                      {record.envelopeTo && (
+                        <div className="text-xs text-muted-foreground">To: {record.envelopeTo}</div>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-col items-start gap-1">
                         <DispositionBadge disposition={record.disposition} />
@@ -863,14 +944,20 @@ export default function ReportDetailPage() {
                       <StatusBadge status={record.spfAlign ?? 'unknown'} />
                     </TableCell>
                     <TableCell>
-                      <DkimCell 
-                        auth={record.dkimAuth} 
-                        domain={record.dkimDomain} 
-                        selector={record.dkimSelector} 
-                      />
+                      <div className="flex items-center gap-1">
+                        <DkimCell 
+                          auth={record.dkimAuth} 
+                          domain={record.dkimDomain} 
+                          selector={record.dkimSelector} 
+                        />
+                        <HumanResults results={record.humanResults} method="dkim" />
+                      </div>
                     </TableCell>
                     <TableCell>
-                      <StatusBadge status={record.spfAuth as 'pass' | 'fail' | 'unknown' ?? 'unknown'} />
+                      <div className="flex items-center gap-1">
+                        <StatusBadge status={record.spfAuth as 'pass' | 'fail' | 'unknown' ?? 'unknown'} />
+                        <HumanResults results={record.humanResults} method="spf" />
+                      </div>
                     </TableCell>
                     <TableCell className="font-mono text-sm">
                       {record.spfDomain || '-'}
