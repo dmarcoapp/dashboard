@@ -1,19 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCheck, ChevronLeft, ChevronRight, Loader2, Settings } from 'lucide-react';
+import { CheckCheck, Loader2, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadError } from '@/components/LoadError';
+import { ListPager } from '@/components/list/ListPager';
 import { NotificationItem } from '@/components/notifications/NotificationItem';
 import { useNotificationSummary, useRefreshNotificationSummary } from '@/hooks/use-notification-summary';
 import { useToast } from '@/hooks/use-toast';
+import { useUrlFilters } from '@/hooks/use-url-filters';
 import { describeError } from '@/lib/api-errors';
 import { notificationsService } from '@/services/notifications-service';
 import type { NotificationApi, NotificationEvent, NotificationEventApi, NotificationsResponse } from '@/types/api';
 
-const PAGE_SIZE = 25;
 const ALL = 'all';
 
 /**
@@ -23,9 +24,11 @@ export default function NotificationsPage() {
   const { toast } = useToast();
   const { data: summary } = useNotificationSummary();
   const refreshSummary = useRefreshNotificationSummary();
-  const [page, setPage] = useState(1);
-  const [unseenOnly, setUnseenOnly] = useState(false);
-  const [event, setEvent] = useState<NotificationEvent | typeof ALL>(ALL);
+  // The page, its size and the filters live in the URL, as on every listing.
+  const { pagination, setPage, setPageSize, setFilter, removeFieldFilters, getFilterValue } = useUrlFilters({ defaultPageSize: 25 });
+  const { page, pageSize } = pagination;
+  const unseenOnly = getFilterValue('unseen', 'eq') === 'true';
+  const event = (getFilterValue('event', 'eq') ?? ALL) as NotificationEvent | typeof ALL;
   const [events, setEvents] = useState<NotificationEventApi[]>([]);
   const [response, setResponse] = useState<NotificationsResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -34,31 +37,27 @@ export default function NotificationsPage() {
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      setResponse(
-        await notificationsService.list({
-          page,
-          pageSize: PAGE_SIZE,
-          unseen: unseenOnly,
-          event: event === ALL ? undefined : event,
-        }),
-      );
+      const result = await notificationsService.list({
+        page,
+        pageSize,
+        unseen: unseenOnly,
+        event: event === ALL ? undefined : event,
+      });
+      // A page past the last one, such as after marking all seen, shows the last.
+      const lastPage = Math.max(1, result.meta.pageCount);
+      if (page > lastPage) {
+        setPage(lastPage);
+        return;
+      }
+      setResponse(result);
     } catch (error) {
       setLoadError(describeError(error));
     }
-  }, [event, page, unseenOnly]);
+  }, [event, page, pageSize, setPage, unseenOnly]);
 
   useEffect(() => {
     load();
   }, [load]);
-
-  // The banner above the page can confirm a sign-in, so the list follows the
-  // summary's count of those still waiting.
-  const waiting = summary?.unacknowledged.length;
-  const previousWaiting = useRef(waiting);
-  useEffect(() => {
-    if (previousWaiting.current !== undefined && waiting !== undefined && waiting < previousWaiting.current) load();
-    previousWaiting.current = waiting;
-  }, [load, waiting]);
 
   useEffect(() => {
     notificationsService.getEvents().then(setEvents).catch(() => setEvents([]));
@@ -117,10 +116,9 @@ export default function NotificationsPage() {
       <div className="flex flex-wrap items-center gap-2">
         <Select
           value={unseenOnly ? 'unseen' : ALL}
-          onValueChange={(value) => {
-            setUnseenOnly(value === 'unseen');
-            setPage(1);
-          }}
+          onValueChange={(value) =>
+            value === 'unseen' ? setFilter({ field: 'unseen', operator: 'eq', value: 'true' }) : removeFieldFilters('unseen')
+          }
         >
           <SelectTrigger className="w-36" aria-label="Show">
             <SelectValue />
@@ -132,10 +130,9 @@ export default function NotificationsPage() {
         </Select>
         <Select
           value={event}
-          onValueChange={(value) => {
-            setEvent(value as NotificationEvent | typeof ALL);
-            setPage(1);
-          }}
+          onValueChange={(value) =>
+            value === ALL ? removeFieldFilters('event') : setFilter({ field: 'event', operator: 'eq', value })
+          }
         >
           <SelectTrigger className="w-60" aria-label="Kind">
             <SelectValue />
@@ -181,20 +178,16 @@ export default function NotificationsPage() {
         </CardContent>
       </Card>
 
-      {pageCount > 1 && (
-        <div className="flex items-center justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={() => setPage((current) => current - 1)} disabled={page <= 1}>
-            <ChevronLeft className="mr-1 h-4 w-4" />
-            Previous
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Page {page} of {pageCount}
-          </span>
-          <Button variant="outline" size="sm" onClick={() => setPage((current) => current + 1)} disabled={page >= pageCount}>
-            Next
-            <ChevronRight className="ml-1 h-4 w-4" />
-          </Button>
-        </div>
+      {response !== null && !loadError && (
+        <ListPager
+          className="mt-0"
+          page={page}
+          pageCount={pageCount}
+          pageSize={pageSize}
+          totalCount={response.meta.totalCount}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       )}
     </div>
   );

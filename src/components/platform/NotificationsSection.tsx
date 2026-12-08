@@ -419,8 +419,8 @@ function AccountSecurityCard({ settings }: { settings: PlatformSettingsApi }) {
           Account Security
         </CardTitle>
         <CardDescription>
-          Password and authenticator changes, and sign-ins from a new address, are emailed to the account's own address
-          and kept on the dashboard until you confirm them. They never go to a channel.
+          Sign-ins from a new address, and password and authenticator changes, are emailed to the account's own address and
+          shown on the dashboard. There is nothing to confirm: if one was not you, change your password.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

@@ -61,7 +61,6 @@ export function NotificationItem({ notification, onOpen }: NotificationItemProps
           <div className="flex flex-wrap items-center gap-2">
             <span className={cn('break-words', unseen ? 'font-semibold' : 'font-medium')}>{notification.title}</span>
             {unseen && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unseen" />}
-            {notification.needsAcknowledgment && <Badge variant="destructive">Needs confirmation</Badge>}
           </div>
           <p className={cn('text-sm text-muted-foreground', !open && 'line-clamp-1')}>{notification.body}</p>
           <p className="text-xs text-muted-foreground">

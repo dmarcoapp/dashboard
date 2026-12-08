@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Loader2, Search, Trash2 } from 'lucide-react';
+import { ChevronRight, Loader2, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -8,10 +8,11 @@ import { DateRangeDisplay } from '@/components/ui/datetime-display';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { LoadError } from '@/components/LoadError';
+import { ListPager } from '@/components/list/ListPager';
+import { SortableHead } from '@/components/list/SortableHead';
 import { DeleteConfirmDialog } from '@/components/reports/DeleteConfirmDialog';
 import { DomainBadges } from '@/components/reports/DomainBadges';
 import { ExportMenu } from '@/components/reports/ExportMenu';
-import { ListPager } from '@/components/reports/ListPager';
 import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
 import { ReportsFilterPanel } from '@/components/reports/ReportsFilterPanel';
 import { channelFilter, NUMBER_OPERATORS, TEXT_OPERATORS, type FilterConfig, type QuickFilter } from '@/lib/report-filters';
@@ -26,8 +27,6 @@ import { useDisplayTimezone } from '@/lib/timezone';
 import { cn } from '@/lib/utils';
 import { tlsReportsService } from '@/services/tls-reports-service';
 import type { TlsReportApi, TlsReportsResponse } from '@/types/tls';
-
-type SortField = 'organizationName' | 'beginDate' | 'successfulSessions' | 'failedSessions';
 
 const DOMAIN_FILTER = 'policies.policyDomain';
 
@@ -116,24 +115,6 @@ export default function TlsReportsPage() {
   useEffect(() => {
     fetchReports();
   }, [fetchReports, filters]);
-
-  const handleSort = (field: SortField) => {
-    setSort(field, sort.field === field && sort.direction === 'desc' ? 'asc' : 'desc');
-  };
-
-  const sortIcon = (field: SortField) => {
-    if (sort.field !== field) return <ArrowUpDown className="ml-1 h-4 w-4 text-muted-foreground/50" />;
-    return sort.direction === 'asc' ? <ArrowUp className="ml-1 h-4 w-4" /> : <ArrowDown className="ml-1 h-4 w-4" />;
-  };
-
-  const sortableHead = (field: SortField, label: string, className = '') => (
-    <TableHead className={cn('font-semibold cursor-pointer hover:bg-muted/80 select-none', className)} onClick={() => handleSort(field)}>
-      <div className={cn('flex items-center', className.includes('text-right') && 'justify-end')}>
-        {label}
-        {sortIcon(field)}
-      </div>
-    </TableHead>
-  );
 
   const deleteFailed = (error: unknown) =>
     toast({
@@ -290,12 +271,20 @@ export default function TlsReportsPage() {
                         />
                       </TableHead>
                       <TableHead className="font-semibold">Domains</TableHead>
-                      {sortableHead('organizationName', 'Reporting Organization')}
+                      <SortableHead field="organizationName" sort={sort} onSort={setSort} firstDirection="asc">
+                        Reporting Organization
+                      </SortableHead>
                       <TableHead className="font-semibold">Channel</TableHead>
-                      {sortableHead('beginDate', 'Date Range')}
+                      <SortableHead field="beginDate" sort={sort} onSort={setSort} firstDirection="desc">
+                        Date Range
+                      </SortableHead>
                       <TableHead className="text-center font-semibold">Success</TableHead>
-                      {sortableHead('successfulSessions', 'Successful', 'text-right')}
-                      {sortableHead('failedSessions', 'Failed', 'text-right')}
+                      <SortableHead field="successfulSessions" sort={sort} onSort={setSort} firstDirection="desc" align="right">
+                        Successful
+                      </SortableHead>
+                      <SortableHead field="failedSessions" sort={sort} onSort={setSort} firstDirection="desc" align="right">
+                        Failed
+                      </SortableHead>
                       <TableHead className="text-right font-semibold">Actions</TableHead>
                     </TableRow>
                   </TableHeader>

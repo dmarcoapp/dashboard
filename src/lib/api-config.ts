@@ -26,7 +26,6 @@ export const API_ENDPOINTS = {
   notificationSummary: '/v1/notifications/summary',
   notificationsSeen: '/v1/notifications/seen',
   notificationSeen: (id: string) => `/v1/notifications/${id}/seen`,
-  notificationAcknowledge: (id: string) => `/v1/notifications/${id}/acknowledge`,
   notificationEvents: '/v1/platform/notifications/events',
   notificationChannels: '/v1/platform/notifications/channels',
   notificationChannelById: (id: string) => `/v1/platform/notifications/channels/${id}`,

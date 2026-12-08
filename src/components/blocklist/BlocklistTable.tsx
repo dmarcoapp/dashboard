@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Loader2, Search, Trash2 } from 'lucide-react';
+import { Loader2, Search, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ListPager } from '@/components/list/ListPager';
+import { SortableHead } from '@/components/list/SortableHead';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
@@ -19,8 +19,6 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { BlocklistPageSkeleton } from '@/components/skeletons';
 import { toast } from '@/hooks/use-toast';
 import type { BlocklistEntryApi, BlocklistEntryKind, BlocklistResponse } from '@/types/blocklist';
-
-type SortField = 'pattern' | 'createdAt';
 
 interface DeleteBlocklistEntryControlProps {
   entry: BlocklistEntryApi;
@@ -158,23 +156,6 @@ export function BlocklistTable({ kind }: BlocklistTableProps) {
     return () => clearTimeout(timer);
   }, [debouncedSearch, removeFilter, searchQuery, setFilter]);
 
-  const handleSort = (field: SortField) => {
-    if (sort.field === field) {
-      setSort(field, sort.direction === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSort(field, field === 'createdAt' ? 'desc' : 'asc');
-    }
-  };
-
-  const getSortIcon = (field: SortField) => {
-    if (sort.field !== field) {
-      return <ArrowUpDown className="ml-1 h-4 w-4 text-muted-foreground/50" />;
-    }
-    return sort.direction === 'asc'
-      ? <ArrowUp className="ml-1 h-4 w-4" />
-      : <ArrowDown className="ml-1 h-4 w-4" />;
-  };
-
   useEffect(() => {
     const fetchBlocklist = async () => {
       setIsLoading(true);
@@ -280,9 +261,6 @@ export function BlocklistTable({ kind }: BlocklistTableProps) {
     }
   };
 
-  const totalPages = data?.meta.pageCount ?? 1;
-  const currentPage = pagination.page;
-
   return (
     <div className="space-y-4">
       <Card>
@@ -378,24 +356,12 @@ export function BlocklistTable({ kind }: BlocklistTableProps) {
                           aria-label="Select all visible blocklist entries"
                         />
                       </TableHead>
-                      <TableHead
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('pattern')}
-                      >
-                        <div className="flex items-center">
-                          {text.column}
-                          {getSortIcon('pattern')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('createdAt')}
-                      >
-                        <div className="flex items-center">
-                          Created At
-                          {getSortIcon('createdAt')}
-                        </div>
-                      </TableHead>
+                      <SortableHead field="pattern" sort={sort} onSort={setSort} firstDirection="asc">
+                        {text.column}
+                      </SortableHead>
+                      <SortableHead field="createdAt" sort={sort} onSort={setSort} firstDirection="desc">
+                        Created At
+                      </SortableHead>
                       <TableHead className="text-right font-semibold">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -438,106 +404,14 @@ export function BlocklistTable({ kind }: BlocklistTableProps) {
                 </Table>
               </div>
 
-              <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground hidden sm:inline">Items per page:</span>
-                  <Select value={pagination.pageSize.toString()} onValueChange={(value) => setPageSize(parseInt(value, 10))}>
-                    <SelectTrigger className="w-[70px] h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="5">5</SelectItem>
-                      <SelectItem value="10">10</SelectItem>
-                      <SelectItem value="25">25</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <span className="text-muted-foreground">({data?.meta.totalCount ?? 0} total)</span>
-                </div>
-                {totalPages > 1 && (
-                  <Pagination className="mx-0 w-auto">
-                    <PaginationContent className="gap-1">
-                      <PaginationItem>
-                        <PaginationPrevious
-                          onClick={() => currentPage > 1 && setPage(currentPage - 1)}
-                          className={`${currentPage <= 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'} h-8 px-2 sm:px-3`}
-                        />
-                      </PaginationItem>
-
-                      <span className="flex items-center text-sm px-2 sm:hidden">
-                        {currentPage} / {totalPages}
-                      </span>
-
-                      <div className="hidden sm:flex">
-                        {(() => {
-                          const items: React.ReactNode[] = [];
-                          items.push(
-                            <PaginationItem key={1}>
-                              <PaginationLink
-                                isActive={1 === currentPage}
-                                onClick={() => setPage(1)}
-                                className="cursor-pointer"
-                              >
-                                1
-                              </PaginationLink>
-                            </PaginationItem>
-                          );
-                          const start = Math.max(2, currentPage - 1);
-                          const end = Math.min(totalPages - 1, currentPage + 1);
-                          if (start > 2) {
-                            items.push(
-                              <PaginationItem key="ellipsis-start">
-                                <PaginationEllipsis />
-                              </PaginationItem>
-                            );
-                          }
-                          for (let i = start; i <= end; i++) {
-                            items.push(
-                              <PaginationItem key={i}>
-                                <PaginationLink
-                                  isActive={i === currentPage}
-                                  onClick={() => setPage(i)}
-                                  className="cursor-pointer"
-                                >
-                                  {i}
-                                </PaginationLink>
-                              </PaginationItem>
-                            );
-                          }
-                          if (end < totalPages - 1) {
-                            items.push(
-                              <PaginationItem key="ellipsis-end">
-                                <PaginationEllipsis />
-                              </PaginationItem>
-                            );
-                          }
-                          if (totalPages > 1) {
-                            items.push(
-                              <PaginationItem key={totalPages}>
-                                <PaginationLink
-                                  isActive={totalPages === currentPage}
-                                  onClick={() => setPage(totalPages)}
-                                  className="cursor-pointer"
-                                >
-                                  {totalPages}
-                                </PaginationLink>
-                              </PaginationItem>
-                            );
-                          }
-                          return items;
-                        })()}
-                      </div>
-
-                      <PaginationItem>
-                        <PaginationNext
-                          onClick={() => currentPage < totalPages && setPage(currentPage + 1)}
-                          className={`${currentPage >= totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'} h-8 px-2 sm:px-3`}
-                        />
-                      </PaginationItem>
-                    </PaginationContent>
-                  </Pagination>
-                )}
-              </div>
+              <ListPager
+                page={pagination.page}
+                pageCount={data?.meta.pageCount ?? 1}
+                pageSize={pagination.pageSize}
+                totalCount={data?.meta.totalCount ?? 0}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
             </div>
           )}
         </CardContent>

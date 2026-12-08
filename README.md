@@ -47,10 +47,13 @@ API key, or a mail gateway posting to the backend's webhook.
 
 ## Features
 
-- Dashboard cards for report count, message volume, pass rate, and threats
-  blocked, each with a trend against the previous period, and for TLS sessions
-  and failure reports by domain
-- Message volume, compliance, top senders, top offenders, reporting
+- When each type of report last arrived
+- Aggregate, TLS, and failure reports in sections of their own, each type's
+  report count with a trend against the previous period, over 7, 14, 30, or
+  90 days
+- Cards for messages, pass rate, failed but still delivered, and rejected or
+  quarantined, and every domain's policy, pass rate, and change in a table
+- Message volume, compliance, top senders, top failing sources, reporting
   organizations, source countries, and newly seen domains
 - Report browsing with filtering, sorting, pagination, record details, XML
   preview, and bulk deletion
@@ -69,8 +72,7 @@ API key, or a mail gateway posting to the backend's webhook.
 - A Platform page for report retention, IP lookups, the time zone, outgoing
   mail, IMAP mailboxes, the API's upload endpoint and webhook, notification
   channels, AI access, and Prometheus metrics
-- A notification center with a badge for the unseen ones, and a banner that
-  keeps account security notifications in view until they are confirmed
+- A notification center with a badge for the unseen ones
 - Notification channels for email, ntfy, Discord, and webhooks, with a test
   send and a table of which kinds go where
 - AI access over MCP: the endpoint's switch, MCP tokens, the apps connected
@@ -161,8 +163,7 @@ The dashboard calls these endpoint groups:
 
 - `/v1/auth/*` for login, token refresh, and whether an account exists yet
 - `/v1/user/*` for profile, logout, 2FA, and the sign-in alert email switch
-- `/v1/notifications` for the notification center, its unseen count, and
-  confirming account security notifications
+- `/v1/notifications` for the notification center and its unseen count
 - `/v1/platform/*` for the platform settings, the test email, mailboxes, API
   keys, the webhook secret, the addresses reports can go to, notification
   channels, MCP tokens, and the apps connected over MCP

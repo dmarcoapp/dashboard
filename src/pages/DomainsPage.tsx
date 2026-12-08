@@ -1,12 +1,10 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, ChevronRight, CircleCheckBig, CircleX, ShieldCheck, ShieldAlert, ArrowUp, ArrowDown, ArrowUpDown, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, ChevronRight, CircleCheckBig, CircleX, ShieldCheck, ShieldAlert, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, PaginationEllipsis } from '@/components/ui/pagination';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { domainsService } from '@/services/domains-service';
 import { DateTimeDisplay } from '@/components/ui/datetime-display';
 import { AddDomainDialog } from '@/components/domains/AddDomainDialog';
@@ -14,10 +12,10 @@ import { DeleteDomainDialog } from '@/components/domains/DeleteDomainDialog';
 import { InactiveDomainBadge } from '@/components/domains/InactiveDomainBadge';
 import { TouchTooltip } from '@/components/ui/touch-tooltip';
 import { DomainsPageSkeleton } from '@/components/skeletons';
+import { ListPager } from '@/components/list/ListPager';
+import { SortableHead } from '@/components/list/SortableHead';
+import { useUrlFilters } from '@/hooks/use-url-filters';
 import type { DomainApi, DomainsResponse, ProtectionLevel } from '@/types/domain';
-
-type SortDirection = 'asc' | 'desc';
-type SortField = 'domain' | 'createdAt' | 'lastChecked' | 'lastReportAt' | 'protectionLevel';
 
 const getProtectionMeta = (level: ProtectionLevel) => {
   if (level === 'strong') {
@@ -41,7 +39,6 @@ const renderProtectionLevel = (level: ProtectionLevel, iconClassName: string) =>
 
 export default function DomainsPage() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [domains, setDomains] = useState<DomainApi[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,34 +48,11 @@ export default function DomainsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Parse URL params
-  const currentPage = parseInt(searchParams.get('page') || '1', 10);
-  const pageSize = parseInt(searchParams.get('pageSize') || '25', 10);
-  const sortField = (searchParams.get('sort') || 'domain') as SortField;
-  const sortDirection = (searchParams.get('sortDir') || 'asc') as SortDirection;
-
-  const handleSort = (field: SortField) => {
-    setSearchParams(prev => {
-      const newParams = new URLSearchParams(prev);
-      if (field === sortField) {
-        newParams.set('sortDir', sortDirection === 'asc' ? 'desc' : 'asc');
-      } else {
-        newParams.set('sort', field);
-        newParams.set('sortDir', 'asc');
-      }
-      newParams.set('page', '1');
-      return newParams;
-    });
-  };
-
-  const getSortIcon = (field: SortField) => {
-    if (field !== sortField) {
-      return <ArrowUpDown className="h-4 w-4 ml-1" />;
-    }
-    return sortDirection === 'asc' 
-      ? <ArrowUp className="h-4 w-4 ml-1" /> 
-      : <ArrowDown className="h-4 w-4 ml-1" />;
-  };
+  const { sort, pagination, setSort, setPage, setPageSize } = useUrlFilters({
+    defaultSort: { field: 'domain', direction: 'asc' },
+    defaultPageSize: 25,
+  });
+  const currentPage = pagination.page;
 
   // Debounce search input
   useEffect(() => {
@@ -87,16 +61,12 @@ export default function DomainsPage() {
         setDebouncedSearch(searchQuery);
         // Reset to page 1 when search changes
         if (searchQuery !== '') {
-          setSearchParams(prev => {
-            const newParams = new URLSearchParams(prev);
-            newParams.set('page', '1');
-            return newParams;
-          });
+          setPage(1);
         }
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery, debouncedSearch, setSearchParams]);
+  }, [searchQuery, debouncedSearch, setPage]);
 
   useEffect(() => {
     const fetchDomains = async () => {
@@ -110,11 +80,18 @@ export default function DomainsPage() {
         
         const response: DomainsResponse = await domainsService.getDomains({
           page: currentPage,
-          pageSize,
+          pageSize: pagination.pageSize,
           filter: Object.keys(filter).length > 0 ? filter : undefined,
-          sort: { [sortField]: sortDirection },
+          sort: { [sort.field]: sort.direction },
         });
-        
+
+        // A page past the last one, such as after deleting, shows the last.
+        const pageCount = Math.max(1, response.meta.pageCount);
+        if (currentPage > pageCount) {
+          setPage(pageCount);
+          return;
+        }
+
         setDomains(response.items);
         setTotalPages(response.meta.pageCount);
         setTotalCount(response.meta.totalCount);
@@ -127,12 +104,12 @@ export default function DomainsPage() {
     };
 
     fetchDomains();
-  }, [currentPage, pageSize, debouncedSearch, sortField, sortDirection, refreshKey]);
+  }, [currentPage, pagination.pageSize, debouncedSearch, setPage, sort.field, sort.direction, refreshKey]);
 
   const handleDomainDeleted = () => {
     // The last domain of a page leaves the page empty, so step back one.
     if (domains.length === 1 && currentPage > 1) {
-      handlePageChange(currentPage - 1);
+      setPage(currentPage - 1);
       return;
     }
     setRefreshKey((key) => key + 1);
@@ -140,88 +117,6 @@ export default function DomainsPage() {
 
   const handleDomainClick = (domain: DomainApi) => {
     navigate(`/domains/${domain.id}`);
-  };
-
-  const handlePageChange = (page: number) => {
-    setSearchParams(prev => {
-      const newParams = new URLSearchParams(prev);
-      newParams.set('page', page.toString());
-      return newParams;
-    });
-  };
-
-  const handlePageSizeChange = (size: string) => {
-    setSearchParams(prev => {
-      const newParams = new URLSearchParams(prev);
-      newParams.set('pageSize', size);
-      newParams.set('page', '1');
-      return newParams;
-    });
-  };
-
-  const renderPaginationItems = () => {
-    const items: React.ReactNode[] = [];
-    
-    items.push(
-      <PaginationItem key={1}>
-        <PaginationLink 
-          isActive={1 === currentPage} 
-          onClick={() => handlePageChange(1)}
-          className="cursor-pointer"
-        >
-          1
-        </PaginationLink>
-      </PaginationItem>
-    );
-    
-    const start = Math.max(2, currentPage - 1);
-    const end = Math.min(totalPages - 1, currentPage + 1);
-    
-    if (start > 2) {
-      items.push(
-        <PaginationItem key="ellipsis-start">
-          <PaginationEllipsis />
-        </PaginationItem>
-      );
-    }
-    
-    for (let i = start; i <= end; i++) {
-      items.push(
-        <PaginationItem key={i}>
-          <PaginationLink 
-            isActive={i === currentPage} 
-            onClick={() => handlePageChange(i)}
-            className="cursor-pointer"
-          >
-            {i}
-          </PaginationLink>
-        </PaginationItem>
-      );
-    }
-    
-    if (end < totalPages - 1) {
-      items.push(
-        <PaginationItem key="ellipsis-end">
-          <PaginationEllipsis />
-        </PaginationItem>
-      );
-    }
-    
-    if (totalPages > 1) {
-      items.push(
-        <PaginationItem key={totalPages}>
-          <PaginationLink 
-            isActive={totalPages === currentPage} 
-            onClick={() => handlePageChange(totalPages)}
-            className="cursor-pointer"
-          >
-            {totalPages}
-          </PaginationLink>
-        </PaginationItem>
-      );
-    }
-
-    return items;
   };
 
   return (
@@ -316,52 +211,22 @@ export default function DomainsPage() {
                 <Table>
                   <TableHeader className="bg-muted/50">
                     <TableRow className="hover:bg-muted/50 border-b-2">
-                      <TableHead 
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('domain')}
-                      >
-                        <div className="flex items-center">
-                          Domain
-                          {getSortIcon('domain')}
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('protectionLevel')}
-                      >
-                        <div className="flex items-center">
-                          Protection Level
-                          {getSortIcon('protectionLevel')}
-                        </div>
-                      </TableHead>
+                      <SortableHead field="domain" sort={sort} onSort={setSort} firstDirection="asc">
+                        Domain
+                      </SortableHead>
+                      <SortableHead field="protectionLevel" sort={sort} onSort={setSort} firstDirection="asc">
+                        Protection Level
+                      </SortableHead>
                       <TableHead className="font-semibold">Configured Correctly for DMARCo</TableHead>
-                      <TableHead 
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('createdAt')}
-                      >
-                        <div className="flex items-center">
-                          First seen
-                          {getSortIcon('createdAt')}
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('lastReportAt')}
-                      >
-                        <div className="flex items-center">
-                          Last report
-                          {getSortIcon('lastReportAt')}
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('lastChecked')}
-                      >
-                        <div className="flex items-center">
-                          Last Checked
-                          {getSortIcon('lastChecked')}
-                        </div>
-                      </TableHead>
+                      <SortableHead field="createdAt" sort={sort} onSort={setSort} firstDirection="desc">
+                        First seen
+                      </SortableHead>
+                      <SortableHead field="lastReportAt" sort={sort} onSort={setSort} firstDirection="desc">
+                        Last report
+                      </SortableHead>
+                      <SortableHead field="lastChecked" sort={sort} onSort={setSort} firstDirection="desc">
+                        Last Checked
+                      </SortableHead>
                       <TableHead className="text-right font-semibold">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -446,52 +311,14 @@ export default function DomainsPage() {
                 </Table>
               </div>
 
-              <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground hidden sm:inline">Items per page:</span>
-                  <Select value={pageSize.toString()} onValueChange={handlePageSizeChange}>
-                    <SelectTrigger className="w-[70px] h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="5">5</SelectItem>
-                      <SelectItem value="10">10</SelectItem>
-                      <SelectItem value="25">25</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <span className="text-muted-foreground">
-                    ({totalCount} total)
-                  </span>
-                </div>
-                {totalPages > 1 && (
-                  <Pagination className="mx-0 w-auto">
-                    <PaginationContent className="gap-1">
-                      <PaginationItem>
-                        <PaginationPrevious 
-                          onClick={() => currentPage > 1 && handlePageChange(currentPage - 1)}
-                          className={`${currentPage <= 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'} h-8 px-2 sm:px-3`}
-                        />
-                      </PaginationItem>
-                      
-                      <span className="flex items-center text-sm px-2 sm:hidden">
-                        {currentPage} / {totalPages}
-                      </span>
-                      
-                      <div className="hidden sm:flex">
-                        {renderPaginationItems()}
-                      </div>
-                      
-                      <PaginationItem>
-                        <PaginationNext 
-                          onClick={() => currentPage < totalPages && handlePageChange(currentPage + 1)}
-                          className={`${currentPage >= totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'} h-8 px-2 sm:px-3`}
-                        />
-                      </PaginationItem>
-                    </PaginationContent>
-                </Pagination>
-                )}
-              </div>
+              <ListPager
+                page={currentPage}
+                pageCount={totalPages}
+                pageSize={pagination.pageSize}
+                totalCount={totalCount}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
             </div>
           )}
         </CardContent>

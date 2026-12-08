@@ -114,7 +114,7 @@ export const domainsService = {
   async getDomainById(id: string): Promise<DomainApi> {
     if (appConfig.mockMode) {
       await mockDelay();
-      const found = mockDomains.find(d => d.id === id);
+      const found = mockDomains.find(d => d.id === id || d.domain === id);
       if (found) return found;
       throw new Error('Domain not found');
     }
@@ -126,7 +126,7 @@ export const domainsService = {
   async checkDomain(id: string): Promise<DomainApi> {
     if (appConfig.mockMode) {
       await mockDelay();
-      const found = mockDomains.find(d => d.id === id);
+      const found = mockDomains.find(d => d.id === id || d.domain === id);
       if (!found) throw new Error('Domain not found');
       found.lastChecked = new Date().toISOString();
       return { ...found };

@@ -30,7 +30,7 @@ export function StatCard({ title, value, trend, icon, description, invertTrend =
     <Card className="h-[168px] md:h-[176px] flex flex-col min-w-0">
       <CardHeader className="flex flex-row items-start sm:items-center justify-between gap-2 space-y-0 pb-3">
         <div className="min-w-0 flex items-center gap-1.5">
-          <CardTitle className="truncate text-sm font-medium leading-tight">{title}</CardTitle>
+          <CardTitle className="line-clamp-2 text-sm font-medium leading-tight">{title}</CardTitle>
           {tooltip && (
             <TouchTooltip content={<p>{tooltip}</p>} side="top" className="max-w-xs">
               <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground cursor-help" />

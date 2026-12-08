@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Loader2, Search, Trash2 } from 'lucide-react';
+import { ChevronRight, Loader2, Search, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,9 +9,10 @@ import { DateTimeDisplay } from '@/components/ui/datetime-display';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { LoadError } from '@/components/LoadError';
+import { ListPager } from '@/components/list/ListPager';
+import { SortableHead } from '@/components/list/SortableHead';
 import { DeleteConfirmDialog } from '@/components/reports/DeleteConfirmDialog';
 import { ExportMenu } from '@/components/reports/ExportMenu';
-import { ListPager } from '@/components/reports/ListPager';
 import { ReportsFilterPanel } from '@/components/reports/ReportsFilterPanel';
 import { channelFilter, TEXT_OPERATORS, type DateFields, type FilterConfig, type QuickFilter } from '@/lib/report-filters';
 import { ReportsPageSkeleton } from '@/components/skeletons';
@@ -24,8 +25,6 @@ import { useDisplayTimezone } from '@/lib/timezone';
 import { cn } from '@/lib/utils';
 import { failureReportsService } from '@/services/failure-reports-service';
 import type { FailureReportApi, FailureReportsResponse } from '@/types/failure-report';
-
-type SortField = 'reportedDomain' | 'sourceIp' | 'authFailure' | 'arrivalDate' | 'receivedAt';
 
 const DOMAIN_FILTER = 'reportedDomain';
 
@@ -137,25 +136,6 @@ export default function FailureReportsPage() {
     fetchReports();
   }, [fetchReports, filters]);
 
-  const handleSort = (field: SortField) => {
-    setSort(field, sort.field === field && sort.direction === 'desc' ? 'asc' : 'desc');
-  };
-
-  const sortableHead = (field: SortField, label: string) => (
-    <TableHead className="font-semibold cursor-pointer hover:bg-muted/80 select-none" onClick={() => handleSort(field)}>
-      <div className="flex items-center">
-        {label}
-        {sort.field !== field ? (
-          <ArrowUpDown className="ml-1 h-4 w-4 text-muted-foreground/50" />
-        ) : sort.direction === 'asc' ? (
-          <ArrowUp className="ml-1 h-4 w-4" />
-        ) : (
-          <ArrowDown className="ml-1 h-4 w-4" />
-        )}
-      </div>
-    </TableHead>
-  );
-
   const deleteFailed = (error: unknown) =>
     toast({
       variant: 'destructive',
@@ -206,7 +186,7 @@ export default function FailureReportsPage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Failure Reports</h1>
           <p className="text-sm md:text-base text-muted-foreground">
-            Messages sent in your domains' name that failed DMARC, one report each
+            Messages sent in your domains' name that failed DMARC
           </p>
         </div>
         <ExportMenu
@@ -312,12 +292,20 @@ export default function FailureReportsPage() {
                           aria-label="Select all visible reports"
                         />
                       </TableHead>
-                      {sortableHead('reportedDomain', 'Domain')}
-                      {sortableHead('authFailure', 'Failure')}
-                      {sortableHead('sourceIp', 'Source IP')}
+                      <SortableHead field="reportedDomain" sort={sort} onSort={setSort} firstDirection="asc">
+                        Domain
+                      </SortableHead>
+                      <SortableHead field="authFailure" sort={sort} onSort={setSort} firstDirection="asc">
+                        Failure
+                      </SortableHead>
+                      <SortableHead field="sourceIp" sort={sort} onSort={setSort} firstDirection="asc">
+                        Source IP
+                      </SortableHead>
                       <TableHead className="font-semibold">From and subject</TableHead>
                       <TableHead className="font-semibold">Delivery</TableHead>
-                      {sortableHead('arrivalDate', 'Arrived')}
+                      <SortableHead field="arrivalDate" sort={sort} onSort={setSort} firstDirection="desc">
+                        Arrived
+                      </SortableHead>
                       <TableHead className="text-right font-semibold">Actions</TableHead>
                     </TableRow>
                   </TableHeader>

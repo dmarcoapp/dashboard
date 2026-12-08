@@ -6,9 +6,10 @@ import { cn } from '@/lib/utils';
 interface NewDomainsCardProps {
   count?: number;
   trend?: number;
+  description?: string;
 }
 
-export function NewDomainsCard({ count = 0, trend }: NewDomainsCardProps) {
+export function NewDomainsCard({ count = 0, trend, description = 'vs last period' }: NewDomainsCardProps) {
   const getTrendIcon = () => {
     if (trend === undefined || trend === 0) return <Minus className="h-4 w-4" />;
     return trend > 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />;
@@ -44,7 +45,7 @@ export function NewDomainsCard({ count = 0, trend }: NewDomainsCardProps) {
               {getTrendIcon()}
               <span className="ml-1">{Math.round(Math.abs(trend) * 100) / 100}%</span>
             </span>
-            <span className="text-xs text-muted-foreground">vs last period</span>
+            <span className="text-xs text-muted-foreground">{description}</span>
           </div>
         )}
       </CardContent>

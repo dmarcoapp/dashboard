@@ -5,15 +5,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
-import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, CheckCircle2, Download, Loader2, Trash2, Search } from 'lucide-react';
+import { ChevronRight, CheckCircle2, Download, Loader2, Trash2, Search } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { ReportApi, ReportsResponse } from '@/types/api';
 import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
+import { ListPager } from '@/components/list/ListPager';
+import { SortableHead } from '@/components/list/SortableHead';
 import { DeleteConfirmDialog } from '@/components/reports/DeleteConfirmDialog';
 import { DateRangeDisplay } from '@/components/ui/datetime-display';
 import { cn } from '@/lib/utils';
@@ -26,16 +26,6 @@ import { LoadError } from '@/components/LoadError';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from '@/hooks/use-toast';
 import { ApiError } from '@/lib/api-client';
-
-type SortField =
-  | 'domain'
-  | 'reportingOrganization'
-  | 'beginDate'
-  | 'endDate'
-  | 'dmarcCompliance'
-  | 'spfCompliance'
-  | 'dkimCompliance'
-  | 'sumCount';
 
 export default function ReportsPage() {
   const navigate = useNavigate();
@@ -124,23 +114,6 @@ export default function ReportsPage() {
       if (request === latestRequest.current) setIsLoading(false);
     }
   }, [displayTimezone, filtersToApiFormat, pagination.page, pagination.pageSize, setPage, sort.direction, sort.field]);
-
-  const handleSort = (field: SortField) => {
-    if (sort.field === field) {
-      setSort(field, sort.direction === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSort(field, 'desc');
-    }
-  };
-
-  const getSortIcon = (field: SortField) => {
-    if (sort.field !== field) {
-      return <ArrowUpDown className="ml-1 h-4 w-4 text-muted-foreground/50" />;
-    }
-    return sort.direction === 'asc' 
-      ? <ArrowUp className="ml-1 h-4 w-4" /> 
-      : <ArrowDown className="ml-1 h-4 w-4" />;
-  };
 
   const toggleReportSelection = (reportId: string, checked: boolean) => {
     setSelectedReportIds((prev) => {
@@ -242,15 +215,12 @@ export default function ReportsPage() {
     fetchReports();
   }, [fetchReports, filters, pagination.page, pagination.pageSize, sort.direction, sort.field]);
 
-  const totalPages = data?.meta.pageCount ?? 1;
-  const currentPage = pagination.page;
-
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Aggregate Reports</h1>
-          <p className="text-sm md:text-base text-muted-foreground">Daily summaries from mail providers of the mail sent in your domains' name</p>
+          <p className="text-sm md:text-base text-muted-foreground">Daily summaries from mail providers</p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -395,71 +365,29 @@ export default function ReportsPage() {
                           aria-label="Select all visible reports"
                         />
                       </TableHead>
-                      <TableHead 
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('domain')}
-                      >
-                        <div className="flex items-center">
-                          Domain
-                          {getSortIcon('domain')}
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('reportingOrganization')}
-                      >
-                        <div className="flex items-center">
-                          Reporting Organization
-                          {getSortIcon('reportingOrganization')}
-                        </div>
-                      </TableHead>
+                      <SortableHead field="domain" sort={sort} onSort={setSort} firstDirection="asc">
+                        Domain
+                      </SortableHead>
+                      <SortableHead field="reportingOrganization" sort={sort} onSort={setSort} firstDirection="asc">
+                        Reporting Organization
+                      </SortableHead>
                       <TableHead className="font-semibold">Channel</TableHead>
-                      <TableHead 
-                        className="font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('endDate')}
-                      >
-                        <div className="flex items-center">
-                          Date Range
-                          {getSortIcon('endDate')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="text-center font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('dmarcCompliance')}
-                      >
-                        <div className="flex items-center justify-center">
-                          DMARC
-                          {getSortIcon('dmarcCompliance')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="text-center font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('spfCompliance')}
-                      >
-                        <div className="flex items-center justify-center">
-                          SPF
-                          {getSortIcon('spfCompliance')}
-                        </div>
-                      </TableHead>
-                      <TableHead
-                        className="text-center font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('dkimCompliance')}
-                      >
-                        <div className="flex items-center justify-center">
-                          DKIM
-                          {getSortIcon('dkimCompliance')}
-                        </div>
-                      </TableHead>
+                      <SortableHead field="endDate" sort={sort} onSort={setSort} firstDirection="desc">
+                        Date Range
+                      </SortableHead>
+                      <SortableHead field="dmarcCompliance" sort={sort} onSort={setSort} firstDirection="desc" align="center">
+                        DMARC
+                      </SortableHead>
+                      <SortableHead field="spfCompliance" sort={sort} onSort={setSort} firstDirection="desc" align="center">
+                        SPF
+                      </SortableHead>
+                      <SortableHead field="dkimCompliance" sort={sort} onSort={setSort} firstDirection="desc" align="center">
+                        DKIM
+                      </SortableHead>
                       <TableHead className="text-center font-semibold">Verified</TableHead>
-                      <TableHead
-                        className="text-right font-semibold cursor-pointer hover:bg-muted/80 select-none"
-                        onClick={() => handleSort('sumCount')}
-                      >
-                        <div className="flex items-center justify-end">
-                          Messages
-                          {getSortIcon('sumCount')}
-                        </div>
-                      </TableHead>
+                      <SortableHead field="sumCount" sort={sort} onSort={setSort} firstDirection="desc" align="right">
+                        Messages
+                      </SortableHead>
                       <TableHead className="text-right font-semibold">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -547,92 +475,14 @@ export default function ReportsPage() {
                 </Table>
               </div>
 
-              <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground hidden sm:inline">Items per page:</span>
-                  <Select value={pagination.pageSize.toString()} onValueChange={(v) => setPageSize(parseInt(v, 10))}>
-                    <SelectTrigger className="w-[70px] h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="5">5</SelectItem>
-                      <SelectItem value="10">10</SelectItem>
-                      <SelectItem value="25">25</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <span className="text-muted-foreground">
-                    ({data?.meta.totalCount ?? 0} total)
-                  </span>
-                </div>
-                {totalPages > 1 && (
-                  <Pagination className="mx-0 w-auto">
-                    <PaginationContent className="gap-1">
-                      <PaginationItem>
-                        <PaginationPrevious 
-                          onClick={() => currentPage > 1 && setPage(currentPage - 1)}
-                          className={`${currentPage <= 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'} h-8 px-2 sm:px-3`}
-                        />
-                      </PaginationItem>
-                      
-                      <span className="flex items-center text-sm px-2 sm:hidden">
-                        {currentPage} / {totalPages}
-                      </span>
-                      
-                      <div className="hidden sm:flex">
-                        {(() => {
-                          const items: React.ReactNode[] = [];
-                          items.push(
-                            <PaginationItem key={1}>
-                              <PaginationLink 
-                                isActive={1 === currentPage} 
-                                onClick={() => setPage(1)}
-                                className="cursor-pointer"
-                              >
-                                1
-                              </PaginationLink>
-                            </PaginationItem>
-                          );
-                          const start = Math.max(2, currentPage - 1);
-                          const end = Math.min(totalPages - 1, currentPage + 1);
-                          if (start > 2) {
-                            items.push(<PaginationItem key="ellipsis-start"><PaginationEllipsis /></PaginationItem>);
-                          }
-                          for (let i = start; i <= end; i++) {
-                            items.push(
-                              <PaginationItem key={i}>
-                                <PaginationLink isActive={i === currentPage} onClick={() => setPage(i)} className="cursor-pointer">
-                                  {i}
-                                </PaginationLink>
-                              </PaginationItem>
-                            );
-                          }
-                          if (end < totalPages - 1) {
-                            items.push(<PaginationItem key="ellipsis-end"><PaginationEllipsis /></PaginationItem>);
-                          }
-                          if (totalPages > 1) {
-                            items.push(
-                              <PaginationItem key={totalPages}>
-                                <PaginationLink isActive={totalPages === currentPage} onClick={() => setPage(totalPages)} className="cursor-pointer">
-                                  {totalPages}
-                                </PaginationLink>
-                              </PaginationItem>
-                            );
-                          }
-                          return items;
-                        })()}
-                      </div>
-                      
-                      <PaginationItem>
-                        <PaginationNext 
-                          onClick={() => currentPage < totalPages && setPage(currentPage + 1)}
-                          className={`${currentPage >= totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'} h-8 px-2 sm:px-3`}
-                        />
-                      </PaginationItem>
-                    </PaginationContent>
-                  </Pagination>
-                )}
-              </div>
+              <ListPager
+                page={pagination.page}
+                pageCount={data?.meta.pageCount ?? 1}
+                pageSize={pagination.pageSize}
+                totalCount={data?.meta.totalCount ?? 0}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
             </div>
           )}
         </CardContent>

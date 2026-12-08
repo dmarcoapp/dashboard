@@ -304,6 +304,22 @@ export const mockDashboard: DashboardApi = {
       { domain: 'example.net', successfulSessions: 2104, failedSessions: 6 },
       { domain: 'example.org', successfulSessions: 4106, failedSessions: 0 },
     ],
+    failureReasons: [
+      { resultType: 'certificate-expired', sessions: 22 },
+      { resultType: 'sts-policy-fetch-error', sessions: 9 },
+      { resultType: null, sessions: 6 },
+    ],
+    policies: {
+      types: [
+        { policyType: 'sts', domains: 1, sessions: 12241 },
+        { policyType: 'no-policy-found', domains: 2, sessions: 6216 },
+      ],
+      withoutPolicy: [
+        { domain: 'example.org', sessions: 4106 },
+        { domain: 'example.net', sessions: 2110 },
+      ],
+      withoutPolicyCount: 2,
+    },
   },
   failureReports: {
     count: 12,
@@ -312,6 +328,45 @@ export const mockDashboard: DashboardApi = {
       { domain: 'example.org', count: 7 },
       { domain: 'example.com', count: 4 },
       { domain: null, count: 1 },
+    ],
+    authFailures: [
+      { authFailure: 'dkim', count: 7 },
+      { authFailure: 'spf', count: 4 },
+      { authFailure: null, count: 1 },
+    ],
+    sources: [
+      { ip: '203.0.113.24', count: 6, domains: 2, orgName: 'Example Hosting', orgCountry: 'NL', orgAbuseEmail: 'abuse@hosting.example', orgTechEmail: null, hostname: null, hostnameVerified: false, service: null },
+      { ip: '198.51.100.7', count: 4, domains: 1, orgName: 'Example Mail', orgCountry: 'US', orgAbuseEmail: null, orgTechEmail: null, hostname: 'mx1.mail.example', hostnameVerified: true, service: null },
+    ],
+  },
+  period: { start: '2024-06-14', end: '2024-06-20', previousStart: '2024-06-07', previousEnd: '2024-06-13', comparable: true },
+  reports: {
+    aggregate: { count: 156, trend: 12.5 },
+    tls: { count: 21, trend: 5 },
+    failure: { count: 12, trend: 20 },
+  },
+  failedDeliveredCount: 1187,
+  failedDeliveredTrend: 16.5,
+  failedDeliveredCountByDate: {
+    '2024-06-14': 140,
+    '2024-06-15': 190,
+    '2024-06-16': 120,
+    '2024-06-17': 210,
+    '2024-06-18': 160,
+    '2024-06-19': 180,
+    '2024-06-20': 187,
+  },
+  domains: [
+    { domain: 'example.org', domainId: '3', policy: 'p=none', previousPolicy: null, isNew: false, needsAttention: true, messages: 2428, passRate: 0.511, failedDelivered: 1187, blocked: 0, previousMessages: 2100, passRateChangePoints: -3.2 },
+    { domain: 'example.com', domainId: '1', policy: 'p=reject', previousPolicy: 'p=quarantine', isNew: false, needsAttention: false, messages: 45364, passRate: 0.97, failedDelivered: 0, blocked: 2431, previousMessages: 41000, passRateChangePoints: 1.4 },
+    { domain: 'example.net', domainId: '2', policy: 'p=quarantine', previousPolicy: null, isNew: true, needsAttention: false, messages: 928, passRate: 0.592, failedDelivered: 0, blocked: 379, previousMessages: null, passRateChangePoints: null },
+  ],
+  intake: {
+    reportAddress: 'dmarc@example.com',
+    lastReceived: { aggregate: '2024-06-21T05:12:00+00:00', tls: '2024-06-21T03:40:00+00:00', failure: '2024-06-19T18:02:00+00:00' },
+    mailboxes: [
+      { name: 'DMARC reports', failing: false, consecutiveFailures: 0, lastSuccessAt: '2024-06-21T06:00:00+00:00' },
+      { name: 'Old reports', failing: true, consecutiveFailures: 4, lastSuccessAt: '2024-06-18T09:30:00+00:00' },
     ],
   },
 };
@@ -637,19 +692,16 @@ export const mockNotifications: NotificationApi[] = [
     event: 'login_unusual',
     severity: 'critical',
     title: 'Sign-in from a new address',
-    body: 'Your account was signed in to from an IP address it has not used before. If it was not you, set a new password on your server right away: docker compose exec php bin/console app:user:reset-password',
+    body: 'Your account was signed in to from an IP address it has not used before. If it was you, there is nothing to do. If it was not, change your password right away on your profile page, which signs out every other session. If you cannot sign in, set a new password on your server: docker compose exec php bin/console app:user:reset-password',
     facts: [
       { label: 'IP address', value: '203.0.113.42' },
       { label: 'Device', value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Firefox/133.0' },
     ],
-    linkPath: '/notifications',
+    linkPath: '/profile',
     details: null,
     deliveries: [],
-    needsAcknowledgment: true,
-    confirmableHere: true,
     createdAt: mockDate('2026-12-06 19:42:10'),
     seenAt: null,
-    acknowledgedAt: null,
   },
   {
     id: '0193a100-0000-7000-8000-000000000003',
@@ -667,11 +719,8 @@ export const mockNotifications: NotificationApi[] = [
       { channelId: '0193a000-0000-7000-8000-000000000001', channel: 'Email', type: 'email', status: 'sent', at: '2026-12-05T08:15:03+00:00', error: null },
       { channelId: '0193a000-0000-7000-8000-000000000002', channel: 'Phone', type: 'ntfy', status: 'sent', at: '2026-12-05T08:15:02+00:00', error: null },
     ],
-    needsAcknowledgment: false,
-    confirmableHere: true,
     createdAt: mockDate('2026-12-05 08:15:00'),
     seenAt: null,
-    acknowledgedAt: null,
   },
   {
     id: '0193a100-0000-7000-8000-000000000002',
@@ -686,11 +735,8 @@ export const mockNotifications: NotificationApi[] = [
       { channelId: '0193a000-0000-7000-8000-000000000001', channel: 'Email', type: 'email', status: 'sent', at: '2026-12-03T02:10:05+00:00', error: null },
       { channelId: '0193a000-0000-7000-8000-000000000002', channel: 'Phone', type: 'ntfy', status: 'failed', at: '2026-12-03T02:40:05+00:00', error: 'The ntfy server answered 403: forbidden' },
     ],
-    needsAcknowledgment: false,
-    confirmableHere: true,
     createdAt: mockDate('2026-12-03 02:10:00'),
     seenAt: mockDate('2026-12-03 09:00:00'),
-    acknowledgedAt: null,
   },
   {
     id: '0193a100-0000-7000-8000-000000000001',
@@ -710,11 +756,8 @@ export const mockNotifications: NotificationApi[] = [
     deliveries: [
       { channelId: '0193a000-0000-7000-8000-000000000001', channel: 'Email', type: 'email', status: 'sent', at: '2026-12-01T06:00:04+00:00', error: null },
     ],
-    needsAcknowledgment: false,
-    confirmableHere: true,
     createdAt: mockDate('2026-12-01 06:00:00'),
     seenAt: mockDate('2026-12-01 08:30:00'),
-    acknowledgedAt: null,
   },
 ];
 

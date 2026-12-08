@@ -422,6 +422,54 @@ export interface DashboardApi {
   tls: DashboardTlsApi;
   // DMARC failure reports, by when they arrived.
   failureReports: DashboardFailureReportsApi;
+  // The days shown and the days compared with, both ends included, in UTC.
+  period: DashboardPeriodApi | null;
+  // Reports of each type: aggregate and TLS by the day they began, failure by
+  // the day it arrived.
+  reports: Record<ReportType, { count: number; trend: number }>;
+  // Messages that failed DMARC and were delivered all the same.
+  failedDeliveredCount: number;
+  failedDeliveredTrend: number;
+  failedDeliveredCountByDate: Record<string, number>;
+  // Every domain that reported, the ones needing attention first.
+  domains: DashboardDomainApi[];
+  // Whether reports are coming in; null from a backend that does not say.
+  intake: DashboardIntakeApi | null;
+}
+
+export type ReportType = 'aggregate' | 'tls' | 'failure';
+
+export interface DashboardPeriodApi {
+  start: string; // YYYY-MM-DD
+  end: string;
+  previousStart: string;
+  previousEnd: string;
+  // False when report retention deleted part of the days compared with.
+  comparable: boolean;
+}
+
+export interface DashboardDomainApi {
+  domain: string;
+  domainId: string | null;
+  policy: string | null;
+  // The policy of the period before, when it differs.
+  previousPolicy: string | null;
+  isNew: boolean;
+  needsAttention: boolean;
+  messages: number;
+  passRate: number | null;
+  failedDelivered: number;
+  blocked: number;
+  previousMessages: number | null;
+  passRateChangePoints: number | null;
+}
+
+export interface DashboardIntakeApi {
+  reportAddress: string | null;
+  // ISO dates, null for a type none has arrived of.
+  lastReceived: Record<ReportType, string | null>;
+  // The mailboxes that are switched on.
+  mailboxes: { name: string; failing: boolean; consecutiveFailures: number; lastSuccessAt: string | null }[];
 }
 
 export interface DashboardTlsApi {
@@ -430,6 +478,19 @@ export interface DashboardTlsApi {
   failedTrend: number;
   // The domains with the most failed sessions, then the most sessions.
   domains: { domain: string; successfulSessions: number; failedSessions: number }[];
+  // Failed sessions by the result type reporters gave (RFC 8460), the most
+  // first; null where they gave none.
+  failureReasons: { resultType: string | null; sessions: number }[];
+  policies: DashboardTlsPoliciesApi;
+}
+
+// The policy senders applied to each domain, each domain once under the
+// strongest: tlsa (DANE), sts (MTA-STS) or no-policy-found.
+export interface DashboardTlsPoliciesApi {
+  types: { policyType: string; domains: number; sessions: number }[];
+  // The domains no sender found a policy for, the most sessions first.
+  withoutPolicy: { domain: string; sessions: number }[];
+  withoutPolicyCount: number;
 }
 
 export interface DashboardFailureReportsApi {
@@ -437,6 +498,19 @@ export interface DashboardFailureReportsApi {
   trend: number;
   // The domains with the most reports; null for reports that named none.
   domains: { domain: string | null; count: number }[];
+  // Reports by what failed (dkim, spf...), the most first; null where the
+  // report did not say.
+  authFailures: { authFailure: string | null; count: number }[];
+  // The source IPs with the most reports, and what aggregate reports of the
+  // period know about them.
+  sources: DashboardFailureSourceApi[];
+}
+
+export interface DashboardFailureSourceApi extends SourceIpInfo {
+  ip: string;
+  count: number;
+  // How many domains its reports were about.
+  domains: number;
 }
 
 // API Response wrapper
@@ -488,13 +562,8 @@ export interface NotificationApi {
   // A longer plain-text version, such as the whole weekly overview.
   details: string | null;
   deliveries: NotificationDeliveryApi[];
-  // An account security notification nobody has confirmed yet.
-  needsAcknowledgment: boolean;
-  // Only a sign-in older than the one that raised it can confirm it.
-  confirmableHere: boolean;
   createdAt: ApiDateObject;
   seenAt: ApiDateObject | null;
-  acknowledgedAt: ApiDateObject | null;
 }
 
 export interface NotificationsResponse {
@@ -504,7 +573,6 @@ export interface NotificationsResponse {
 
 export interface NotificationSummaryApi {
   unseen: number;
-  unacknowledged: NotificationApi[];
 }
 
 export interface NotificationEventApi {

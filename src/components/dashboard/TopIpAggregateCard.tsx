@@ -13,14 +13,20 @@ interface TopIpAggregateCardProps {
   items?: TopIpAggregate[];
   emptyMessage: string;
   orgNameFallback?: string;
+  // Where an IP links to; the aggregate reports that name it by default.
+  ipHref?: (ip: string) => string;
 }
+
+const aggregateReportsOf = (ip: string) => `/reports?filter.eq.records.sourceIp=${encodeURIComponent(ip)}`;
 
 function TopIpAggregateSourceIpCell({
   item,
   orgNameFallback = 'Unknown',
+  ipHref = aggregateReportsOf,
 }: {
   item: TopIpAggregate;
   orgNameFallback?: string;
+  ipHref?: (ip: string) => string;
 }) {
   const displayIp = item.sourceIp ?? 'Unknown';
   const displayOrgName = item.sourceIpInfo?.orgName ?? orgNameFallback;
@@ -31,7 +37,7 @@ function TopIpAggregateSourceIpCell({
 
   const content = item.sourceIp ? (
     <Link
-      to={`/reports?filter.eq.records.sourceIp=${encodeURIComponent(item.sourceIp)}`}
+      to={ipHref(item.sourceIp)}
       className="inline-block max-w-full truncate font-mono text-sm leading-5 text-white underline-offset-2 hover:underline"
     >
       {displayIp}
@@ -67,6 +73,7 @@ export function TopIpAggregateCard({
   items,
   emptyMessage,
   orgNameFallback = 'Unknown',
+  ipHref,
 }: TopIpAggregateCardProps) {
   const topFive = items?.slice(0, 5) ?? [];
 
@@ -95,7 +102,7 @@ export function TopIpAggregateCard({
             {topFive.map((item, index) => (
               <div key={`${item.sourceIp ?? 'unknown'}-${index}`} className="flex h-5 items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <TopIpAggregateSourceIpCell item={item} orgNameFallback={orgNameFallback} />
+                  <TopIpAggregateSourceIpCell item={item} orgNameFallback={orgNameFallback} ipHref={ipHref} />
                 </div>
                 <span className="shrink-0 text-sm font-medium leading-5 text-white">
                   {item.count.toLocaleString()}

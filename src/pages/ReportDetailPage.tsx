@@ -7,8 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { DispositionBadge, DispositionType } from '@/components/dashboard/DispositionBadge';
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ListPager } from '@/components/list/ListPager';
 import { Input } from '@/components/ui/input';
 import { TouchTooltip } from '@/components/ui/touch-tooltip';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -331,13 +330,8 @@ export default function ReportDetailPage() {
     fetchRecords();
   }, [id, currentPage, pageSize, sourceIpFilter, dispositionFilter]);
 
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
-
-  const handlePageSizeChange = (size: string) => {
-    const newSize = parseInt(size, 10);
-    setPageSize(newSize);
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
     setCurrentPage(1);
   };
 
@@ -978,115 +972,14 @@ export default function ReportDetailPage() {
             </Table>
           </div>
 
-          <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground hidden sm:inline">Items per page:</span>
-              <Select value={pageSize.toString()} onValueChange={handlePageSizeChange}>
-                <SelectTrigger className="w-[70px] h-8">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="5">5</SelectItem>
-                  <SelectItem value="10">10</SelectItem>
-                  <SelectItem value="25">25</SelectItem>
-                  <SelectItem value="50">50</SelectItem>
-                </SelectContent>
-              </Select>
-              <span className="text-muted-foreground">
-                ({recordsData?.meta.totalCount ?? 0} total)
-              </span>
-            </div>
-            {totalPages > 1 && (
-              <Pagination className="mx-0 w-auto">
-                <PaginationContent className="gap-1">
-                  <PaginationItem>
-                    <PaginationPrevious 
-                      onClick={() => currentPage > 1 && handlePageChange(currentPage - 1)}
-                      className={`${currentPage <= 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'} h-8 px-2 sm:px-3`}
-                    />
-                  </PaginationItem>
-                  
-                  <span className="flex items-center text-sm px-2 sm:hidden">
-                    {currentPage} / {totalPages}
-                  </span>
-                  
-                  <div className="hidden sm:flex">
-                    {(() => {
-                      const items: React.ReactNode[] = [];
-                      
-                      items.push(
-                        <PaginationItem key={1}>
-                          <PaginationLink 
-                            isActive={1 === currentPage} 
-                            onClick={() => handlePageChange(1)}
-                            className="cursor-pointer"
-                          >
-                            1
-                          </PaginationLink>
-                        </PaginationItem>
-                      );
-                      
-                      const start = Math.max(2, currentPage - 1);
-                      const end = Math.min(totalPages - 1, currentPage + 1);
-                      
-                      if (start > 2) {
-                        items.push(
-                          <PaginationItem key="ellipsis-start">
-                            <PaginationEllipsis />
-                          </PaginationItem>
-                        );
-                      }
-                      
-                      for (let i = start; i <= end; i++) {
-                        items.push(
-                          <PaginationItem key={i}>
-                            <PaginationLink 
-                              isActive={i === currentPage} 
-                              onClick={() => handlePageChange(i)}
-                              className="cursor-pointer"
-                            >
-                              {i}
-                            </PaginationLink>
-                          </PaginationItem>
-                        );
-                      }
-                      
-                      if (end < totalPages - 1) {
-                        items.push(
-                          <PaginationItem key="ellipsis-end">
-                            <PaginationEllipsis />
-                          </PaginationItem>
-                        );
-                      }
-                      
-                      if (totalPages > 1) {
-                        items.push(
-                          <PaginationItem key={totalPages}>
-                            <PaginationLink 
-                              isActive={totalPages === currentPage} 
-                              onClick={() => handlePageChange(totalPages)}
-                              className="cursor-pointer"
-                            >
-                              {totalPages}
-                            </PaginationLink>
-                          </PaginationItem>
-                        );
-                      }
-                      
-                      return items;
-                    })()}
-                  </div>
-                  
-                  <PaginationItem>
-                    <PaginationNext 
-                      onClick={() => currentPage < totalPages && handlePageChange(currentPage + 1)}
-                      className={`${currentPage >= totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'} h-8 px-2 sm:px-3`}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            )}
-          </div>
+          <ListPager
+            page={currentPage}
+            pageCount={totalPages}
+            pageSize={pageSize}
+            totalCount={recordsData?.meta.totalCount ?? 0}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
         </CardContent>
       </Card>
 

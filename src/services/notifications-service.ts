@@ -126,7 +126,6 @@ export const notificationsService = {
     if (appConfig.mockMode) {
       return {
         unseen: currentMockNotifications.filter((notification) => !notification.seenAt).length,
-        unacknowledged: currentMockNotifications.filter((notification) => notification.needsAcknowledgment).reverse(),
       };
     }
     return apiClient.get<NotificationSummaryApi>(API_ENDPOINTS.notificationSummary);
@@ -161,21 +160,6 @@ export const notificationsService = {
       return { marked };
     }
     return apiClient.post<{ marked: number }>(API_ENDPOINTS.notificationsSeen, { upTo: id });
-  },
-
-  async acknowledge(id: string): Promise<NotificationApi> {
-    if (appConfig.mockMode) {
-      const now = mockNow();
-      currentMockNotifications = currentMockNotifications.map((notification) =>
-        notification.id === id
-          ? { ...notification, seenAt: notification.seenAt ?? now, acknowledgedAt: now, needsAcknowledgment: false }
-          : notification,
-      );
-      const updated = currentMockNotifications.find((notification) => notification.id === id);
-      if (!updated) throw new Error('No such notification.');
-      return updated;
-    }
-    return apiClient.post<NotificationApi>(API_ENDPOINTS.notificationAcknowledge(id));
   },
 
   async getEvents(): Promise<NotificationEventApi[]> {
