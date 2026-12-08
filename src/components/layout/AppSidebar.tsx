@@ -3,6 +3,8 @@ import {
   LayoutDashboard, 
   FileText, 
   Globe,
+  Lock,
+  MailWarning,
   Ban,
   User,
   Shield,
@@ -34,7 +36,9 @@ import { VersionFooter } from '@/components/layout/VersionFooter';
 
 const navigationItems = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
-  { title: 'Reports', url: '/reports', icon: FileText },
+  { title: 'Aggregate Reports', url: '/reports', icon: FileText },
+  { title: 'Failure Reports', url: '/failure-reports', icon: MailWarning },
+  { title: 'TLS Reports', url: '/tls-reports', icon: Lock },
   { title: 'Domains', url: '/domains', icon: Globe },
 ];
 

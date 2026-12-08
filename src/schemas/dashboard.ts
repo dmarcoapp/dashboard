@@ -62,6 +62,21 @@ export const dashboardApiSchema = z.object({
   topSenders: z.array(topIpAggregateSchema),
   topReportingOrganizations: z.array(topReportingOrganizationSchema),
   sourceCountryDistribution: z.array(sourceCountryDistributionItemSchema),
+  tls: z
+    .object({
+      successfulSessions: z.number(),
+      failedSessions: z.number(),
+      failedTrend: z.number(),
+      domains: z.array(z.object({ domain: z.string(), successfulSessions: z.number(), failedSessions: z.number() })),
+    })
+    .default({ successfulSessions: 0, failedSessions: 0, failedTrend: 0, domains: [] }),
+  failureReports: z
+    .object({
+      count: z.number(),
+      trend: z.number(),
+      domains: z.array(z.object({ domain: z.string().nullable(), count: z.number() })),
+    })
+    .default({ count: 0, trend: 0, domains: [] }),
 });
 
 export const parseDashboardApi = (data: unknown): DashboardApi =>

@@ -23,16 +23,22 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Separator } from '@/components/ui/separator';
 import { REPORT_SOURCE_META } from '@/lib/report-source';
 import type { ReportSource } from '@/types/api';
+import type { DateFields, FilterConfig, QuickFilter } from '@/lib/report-filters';
 
 type DatePreset = 'yesterday' | 'week' | 'month' | 'year' | null;
 
-interface FilterConfig {
-  field: string;
-  label: string;
-  type: 'text' | 'number' | 'percentage' | 'date' | 'boolean' | 'select';
-  operators: { value: FilterOperator; label: string }[];
-  options?: { value: string; label: string }[];
-}
+const PERIOD_DATE_FIELDS: DateFields = {
+  start: { field: 'beginDate', operator: 'gte' },
+  end: { field: 'endDate', operator: 'lte' },
+};
+
+const AGGREGATE_QUICK_FILTERS: QuickFilter[] = [
+  { label: 'DMARC < 90%', filters: [{ field: 'dmarcCompliance', operator: 'lt', value: '0.9' }] },
+  { label: 'SPF < 90%', filters: [{ field: 'spfCompliance', operator: 'lt', value: '0.9' }] },
+  { label: 'DKIM < 90%', filters: [{ field: 'dkimCompliance', operator: 'lt', value: '0.9' }] },
+  { label: 'High Volume (≥100)', filters: [{ field: 'sumCount', operator: 'gte', value: '100' }] },
+  { label: 'Verified Only', filters: [{ field: 'isVerified', operator: 'eq', value: '1' }] },
+];
 
 const FILTER_CONFIGS: FilterConfig[] = [
   {
@@ -150,6 +156,11 @@ interface ReportsFilterPanelProps {
   urlFilters: ReturnType<typeof useUrlFilters>;
   showQuickSearch?: boolean;
   actions?: React.ReactNode;
+  // The fields one can filter on, the aggregate reports' when left out.
+  filterConfigs?: FilterConfig[];
+  quickFilters?: QuickFilter[];
+  dateFields?: DateFields;
+  dateLabel?: string;
 }
 
 function DebouncedDomainSearch({ value, onSearch }: { value: string; onSearch: (value: string) => void }) {
@@ -194,7 +205,18 @@ function DebouncedDomainSearch({ value, onSearch }: { value: string; onSearch: (
   );
 }
 
-export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions }: ReportsFilterPanelProps) {
+export function ReportsFilterPanel({
+  urlFilters,
+  showQuickSearch = true,
+  actions,
+  filterConfigs = FILTER_CONFIGS,
+  quickFilters = AGGREGATE_QUICK_FILTERS,
+  dateFields = PERIOD_DATE_FIELDS,
+  dateLabel = 'Date Range',
+}: ReportsFilterPanelProps) {
+  const { start: startKey, end: endKey } = dateFields;
+  const isDateFilter = (filter: FilterValue) =>
+    (filter.field === startKey.field && filter.operator === startKey.operator) || (filter.field === endKey.field && filter.operator === endKey.operator);
   const { filters, setFilter, removeFilter, clearFilters, hasActiveFilters, getFilterValue } = urlFilters;
   
   const [isExpanded, setIsExpanded] = useState(false);
@@ -205,8 +227,8 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
   const displayTimezone = useDisplayTimezone();
 
   // Get current date filter values
-  const startDateValue = getFilterValue('beginDate', 'gte');
-  const endDateValue = getFilterValue('endDate', 'lte');
+  const startDateValue = getFilterValue(startKey.field, startKey.operator);
+  const endDateValue = getFilterValue(endKey.field, endKey.operator);
   // Calendar days, read as local dates so the picker shows the same day.
   const startDate = startDateValue ? parseISO(startDateValue) : undefined;
   const endDate = endDateValue ? parseISO(endDateValue) : undefined;
@@ -238,8 +260,8 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
     setActivePreset(preset);
     // Set both filters at once to avoid batching issues
     setFilter([
-      { field: 'beginDate', operator: 'gte', value: format(start, 'yyyy-MM-dd') },
-      { field: 'endDate', operator: 'lte', value: format(end, 'yyyy-MM-dd') }
+      { ...startKey, value: format(start, 'yyyy-MM-dd') },
+      { ...endKey, value: format(end, 'yyyy-MM-dd') }
     ]);
     setIsExpanded(false);
   };
@@ -248,24 +270,21 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
     setActivePreset(null);
     if (type === 'start') {
       if (date) {
-        setFilter({ field: 'beginDate', operator: 'gte', value: format(date, 'yyyy-MM-dd') });
+        setFilter({ ...startKey, value: format(date, 'yyyy-MM-dd') });
       } else {
-        removeFilter('beginDate', 'gte');
+        removeFilter(startKey.field, startKey.operator);
       }
     } else {
       if (date) {
-        setFilter({ field: 'endDate', operator: 'lte', value: format(date, 'yyyy-MM-dd') });
+        setFilter({ ...endKey, value: format(date, 'yyyy-MM-dd') });
       } else {
-        removeFilter('endDate', 'lte');
+        removeFilter(endKey.field, endKey.operator);
       }
     }
   };
 
   const clearDateFilters = () => {
-    removeFilter([
-      { field: 'beginDate', operator: 'gte' },
-      { field: 'endDate', operator: 'lte' }
-    ]);
+    removeFilter([startKey, endKey]);
     setActivePreset(null);
   };
 
@@ -277,7 +296,7 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
   const handleAddFilter = () => {
     if (!addFilterField || !pendingValue) return;
     
-    const config = FILTER_CONFIGS.find(c => c.field === addFilterField);
+    const config = filterConfigs.find(c => c.field === addFilterField);
     if (!config) return;
     
     let value = pendingValue;
@@ -310,7 +329,7 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
   };
 
   const formatFilterValue = (filter: FilterValue): string => {
-    const config = FILTER_CONFIGS.find(c => c.field === filter.field);
+    const config = filterConfigs.find(c => c.field === filter.field);
     if (config?.type === 'percentage') {
       return `${Math.round(parseFloat(filter.value) * 100)}%`;
     }
@@ -324,13 +343,11 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
   };
 
   const getFilterLabel = (field: string): string => {
-    if (field === 'beginDate') return 'Start Date';
-    if (field === 'endDate') return 'End Date';
-    return FILTER_CONFIGS.find(c => c.field === field)?.label || field;
+    return filterConfigs.find(c => c.field === field)?.label || field;
   };
 
   // Date filters for badge display
-  const dateFilters = filters.filter(f => f.field === 'beginDate' || f.field === 'endDate');
+  const dateFilters = filters.filter(isDateFilter);
   const hasDateFilter = dateFilters.length > 0;
 
   useEffect(() => {
@@ -340,9 +357,9 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
   }, [hasDateFilter, activePreset]);
 
   // Non-date filters for display in badges
-  const nonDateFilters = filters.filter(f => f.field !== 'beginDate' && f.field !== 'endDate');
+  const nonDateFilters = filters.filter(f => !isDateFilter(f));
 
-  const currentAddConfig = FILTER_CONFIGS.find(c => c.field === addFilterField);
+  const currentAddConfig = filterConfigs.find(c => c.field === addFilterField);
 
   return (
     <div className="space-y-4">
@@ -395,7 +412,7 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
           {/* Date range badge */}
           {hasDateFilter && (
             <Badge variant="secondary" className="gap-1 pr-1">
-              <span className="font-medium">Date Range</span>
+              <span className="font-medium">{dateLabel}</span>
               <span className="text-muted-foreground">
                 {startDate ? format(startDate, "MMM d, yyyy") : '...'}
                 {' → '}
@@ -436,7 +453,7 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
           <div className="rounded-lg border bg-muted/40 p-4 space-y-4">
             {/* Date Range Section */}
             <div className="space-y-3">
-              <Label className="text-sm font-medium">Date Range</Label>
+              <Label className="text-sm font-medium">{dateLabel}</Label>
               <div className="flex flex-wrap items-center gap-2">
                 {DATE_PRESETS.map((preset) => (
                   <Button
@@ -516,7 +533,7 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
                   <Label className="text-xs text-muted-foreground">Field</Label>
                   <Select value={addFilterField || ''} onValueChange={(v) => {
                     setAddFilterField(v);
-                    const config = FILTER_CONFIGS.find(c => c.field === v);
+                    const config = filterConfigs.find(c => c.field === v);
                     if (config) {
                       setPendingOperator(config.operators[0].value);
                     }
@@ -525,7 +542,7 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
                       <SelectValue placeholder="Select field" />
                     </SelectTrigger>
                     <SelectContent>
-                      {FILTER_CONFIGS.map((config) => (
+                      {filterConfigs.map((config) => (
                         <SelectItem key={config.field} value={config.field}>
                           {config.label}
                         </SelectItem>
@@ -612,63 +629,29 @@ export function ReportsFilterPanel({ urlFilters, showQuickSearch = true, actions
               </div>
             </div>
 
-            {/* Quick Compliance Filters */}
-            <Separator />
-            <div className="space-y-3">
-              <Label className="text-sm font-medium">Quick Filters</Label>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setFilter({ field: 'dmarcCompliance', operator: 'lt', value: '0.9' });
-                    setIsExpanded(false);
-                  }}
-                >
-                  DMARC &lt; 90%
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setFilter({ field: 'spfCompliance', operator: 'lt', value: '0.9' });
-                    setIsExpanded(false);
-                  }}
-                >
-                  SPF &lt; 90%
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setFilter({ field: 'dkimCompliance', operator: 'lt', value: '0.9' });
-                    setIsExpanded(false);
-                  }}
-                >
-                  DKIM &lt; 90%
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setFilter({ field: 'sumCount', operator: 'gte', value: '100' });
-                    setIsExpanded(false);
-                  }}
-                >
-                  High Volume (≥100)
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setFilter({ field: 'isVerified', operator: 'eq', value: '1' });
-                    setIsExpanded(false);
-                  }}
-                >
-                  Verified Only
-                </Button>
-              </div>
-            </div>
+            {quickFilters.length > 0 && (
+              <>
+                <Separator />
+                <div className="space-y-3">
+                  <Label className="text-sm font-medium">Quick Filters</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {quickFilters.map((quick) => (
+                      <Button
+                        key={quick.label}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setFilter(quick.filters);
+                          setIsExpanded(false);
+                        }}
+                      >
+                        {quick.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </CollapsibleContent>
       </Collapsible>

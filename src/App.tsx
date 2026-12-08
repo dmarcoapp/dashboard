@@ -17,6 +17,10 @@ import TwoFactorPage from "@/pages/auth/TwoFactorPage";
 import DashboardPage from "@/pages/DashboardPage";
 import ReportsPage from "@/pages/ReportsPage";
 import ReportDetailPage from "@/pages/ReportDetailPage";
+import TlsReportsPage from "@/pages/TlsReportsPage";
+import TlsReportDetailPage from "@/pages/TlsReportDetailPage";
+import FailureReportsPage from "@/pages/FailureReportsPage";
+import FailureReportDetailPage from "@/pages/FailureReportDetailPage";
 import DomainsPage from "@/pages/DomainsPage";
 import DomainDetailPage from "@/pages/DomainDetailPage";
 import BlocklistPage from "@/pages/BlocklistPage";
@@ -53,6 +57,10 @@ const App = () => (
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="reports/:id" element={<ReportDetailPage />} />
+              <Route path="tls-reports" element={<TlsReportsPage />} />
+              <Route path="tls-reports/:id" element={<TlsReportDetailPage />} />
+              <Route path="failure-reports" element={<FailureReportsPage />} />
+              <Route path="failure-reports/:id" element={<FailureReportDetailPage />} />
               <Route path="domains" element={<DomainsPage />} />
               <Route path="domains/:domain" element={<DomainDetailPage />} />
               <Route path="blocklist" element={<BlocklistPage />} />

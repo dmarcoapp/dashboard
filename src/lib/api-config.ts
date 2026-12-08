@@ -45,6 +45,9 @@ export const API_ENDPOINTS = {
   intakeKeyById: (id: string) => `/v1/platform/intake/keys/${id}`,
   intakeWebhookSecret: '/v1/platform/intake/webhook-secret',
   intakeAddresses: '/v1/platform/intake/addresses',
+  metricsToken: '/v1/platform/metrics-token',
+  // Scraped by Prometheus, not called by the dashboard.
+  metrics: '/v1/metrics',
   mcpTokens: '/v1/platform/mcp/tokens',
   mcpTokenById: (id: string) => `/v1/platform/mcp/tokens/${id}`,
   mcp: '/v1/mcp',
@@ -61,6 +64,16 @@ export const API_ENDPOINTS = {
   reportRecords: (reportId: string) => `/v1/dmarc/reports/${reportId}/records`,
   reportXml: (reportId: string) => `/v1/dmarc/reports/${reportId}/xml`,
   recordsExport: '/v1/dmarc/records/export',
+  failureReports: '/v1/dmarc/failure-reports',
+  failureReportsExport: '/v1/dmarc/failure-reports/export',
+  failureReportById: (id: string) => `/v1/dmarc/failure-reports/${id}`,
+  failureReportRaw: (id: string) => `/v1/dmarc/failure-reports/${id}/raw`,
+
+  // SMTP TLS reports
+  tlsReports: '/v1/tls/reports',
+  tlsReportsExport: '/v1/tls/reports/export',
+  tlsReportById: (id: string) => `/v1/tls/reports/${id}`,
+  tlsReportJson: (id: string) => `/v1/tls/reports/${id}/json`,
   
   // Domains
   domains: '/v1/dmarc/domains',

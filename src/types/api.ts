@@ -90,6 +90,10 @@ export interface PlatformSettingsApi {
   mcpEnabled: boolean;
   // Whether the backend asks GitHub once a day for the latest release.
   updateCheckEnabled: boolean;
+  // Whether Prometheus may scrape the metrics endpoint, and whether there is
+  // a metrics token to do it with. Left out by backends before 0.12.
+  metricsEnabled?: boolean;
+  metricsTokenSet?: boolean;
   unusedEnvironment: string[];
   importedFromEnvironment: Record<string, string>;
 }
@@ -122,6 +126,7 @@ export interface PlatformSettingsUpdate {
   reportAddressDomain?: string;
   mcpEnabled?: boolean;
   updateCheckEnabled?: boolean;
+  metricsEnabled?: boolean;
 }
 
 export interface TestEmailResultApi {
@@ -393,6 +398,25 @@ export interface DashboardApi {
   topSenders: TopIpAggregate[];
   topReportingOrganizations: TopReportingOrganizationAggregate[];
   sourceCountryDistribution: SourceCountryDistributionItem[];
+  // SMTP TLS reports, by the period they began in.
+  tls: DashboardTlsApi;
+  // DMARC failure reports, by when they arrived.
+  failureReports: DashboardFailureReportsApi;
+}
+
+export interface DashboardTlsApi {
+  successfulSessions: number;
+  failedSessions: number;
+  failedTrend: number;
+  // The domains with the most failed sessions, then the most sessions.
+  domains: { domain: string; successfulSessions: number; failedSessions: number }[];
+}
+
+export interface DashboardFailureReportsApi {
+  count: number;
+  trend: number;
+  // The domains with the most reports; null for reports that named none.
+  domains: { domain: string | null; count: number }[];
 }
 
 // API Response wrapper

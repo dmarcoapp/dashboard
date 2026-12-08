@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Shield, Mail, Clock, Calendar, Inbox, XCircle, Info, Copy, Check, FileText, RefreshCw, Trash2, CloudOff, Wrench } from 'lucide-react';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Shield, Mail, Clock, Calendar, Inbox, XCircle, Info, Copy, Check, FileText, Lock, MailWarning, RefreshCw, Trash2, CloudOff, Wrench } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,32 @@ import type { DomainApi, ProtectionLevel } from '@/types/domain';
 
 // The backend refuses a new check for this long after the last one.
 const CHECK_COOLDOWN_MS = 60_000;
+
+/**
+ * The three kinds of report about the domain, each list filtered to it.
+ */
+function ReportLinks({ domain }: { domain: string }) {
+  const name = encodeURIComponent(domain);
+  const links = [
+    { to: `/reports?filter.eq.domain=${name}`, icon: FileText, label: 'Aggregate Reports', short: 'Aggregate' },
+    { to: `/failure-reports?filter.eq.reportedDomain=${name}`, icon: MailWarning, label: 'Failure Reports', short: 'Failure' },
+    { to: `/tls-reports?filter.eq.policies.policyDomain=${name}`, icon: Lock, label: 'TLS Reports', short: 'TLS' },
+  ];
+
+  return (
+    <>
+      {links.map(({ to, icon: Icon, label, short }) => (
+        <Button key={to} variant="outline" size="sm" asChild>
+          <Link to={to}>
+            <Icon className="h-4 w-4 mr-2" />
+            <span className="hidden sm:inline">{label}</span>
+            <span className="sm:hidden">{short}</span>
+          </Link>
+        </Button>
+      ))}
+    </>
+  );
+}
 
 export default function DomainDetailPage() {
   const { domain: domainId } = useParams<{ domain: string }>();
@@ -188,15 +214,6 @@ export default function DomainDetailPage() {
             <span className="hidden sm:inline">Check Again</span>
             <span className="sm:hidden">Check</span>
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate(`/reports?filter.eq.domain=${encodeURIComponent(domain.domain || '')}`)}
-          >
-            <FileText className="h-4 w-4 mr-2" />
-            <span className="hidden sm:inline">View Reports</span>
-            <span className="sm:hidden">Reports</span>
-          </Button>
           <DeleteDomainDialog
             domain={domain}
             onDeleted={() => navigate('/domains', { replace: true })}
@@ -209,6 +226,11 @@ export default function DomainDetailPage() {
             }
           />
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground mr-1">Reports about this domain:</span>
+        <ReportLinks domain={domain.domain || ''} />
       </div>
 
       {domain.inactiveSince && (
@@ -460,7 +482,7 @@ export default function DomainDetailPage() {
                 </div>
                 
                 <div className="min-w-0 overflow-hidden">
-                  <h4 className="font-medium text-sm md:text-base mb-2">Forensic Reports (ruf)</h4>
+                  <h4 className="font-medium text-sm md:text-base mb-2">Failure Reports (ruf)</h4>
                   {parsedRecord.ruf && parsedRecord.ruf.length > 0 ? (
                     <ul className="space-y-1">
                       {parsedRecord.ruf.map((uri, idx) => (

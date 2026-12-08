@@ -52,6 +52,7 @@ const applyMockUpdate = (settings: PlatformSettingsApi, update: PlatformSettings
   if (update.webhookEnabled !== undefined) next.webhookEnabled = update.webhookEnabled;
   if (update.mcpEnabled !== undefined) next.mcpEnabled = update.mcpEnabled;
   if (update.updateCheckEnabled !== undefined) next.updateCheckEnabled = update.updateCheckEnabled;
+  if (update.metricsEnabled !== undefined) next.metricsEnabled = update.metricsEnabled;
   if (update.reportAddressDomain !== undefined) {
     const domain = update.reportAddressDomain.trim().toLowerCase();
     const localPart = settings.reportAddress?.split('@')[0] ?? 'xxxxxxxxxxxxxx';
@@ -110,5 +111,27 @@ export const platformService = {
         : { sent: false, recipient: mockUser.email ?? '', error: 'Outgoing mail is not set up.' };
     }
     return apiClient.post<TestEmailResultApi>(API_ENDPOINTS.platformTestEmail);
+  },
+
+  /**
+   * Makes a new metrics token, which replaces the one before. The backend
+   * keeps only a hash, so this is the one chance to copy it.
+   */
+  async createMetricsToken(): Promise<string> {
+    if (appConfig.mockMode) {
+      await mockDelay();
+      currentMockSettings = { ...currentMockSettings, metricsTokenSet: true };
+      return 'dmarco_metrics_' + 'x'.repeat(40);
+    }
+    return (await apiClient.post<{ token: string }>(API_ENDPOINTS.metricsToken)).token;
+  },
+
+  async deleteMetricsToken(): Promise<void> {
+    if (appConfig.mockMode) {
+      await mockDelay();
+      currentMockSettings = { ...currentMockSettings, metricsTokenSet: false };
+      return;
+    }
+    await apiClient.delete<void>(API_ENDPOINTS.metricsToken);
   },
 };

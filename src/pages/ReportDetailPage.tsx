@@ -343,7 +343,7 @@ export default function ReportDetailPage() {
     return (
       <div className="text-center py-12">
         <p className="text-muted-foreground">Report not found</p>
-        <Button onClick={() => navigate('/reports')} className="mt-4">Back to Reports</Button>
+        <Button onClick={() => navigate('/reports')} className="mt-4">Back to Aggregate Reports</Button>
       </div>
     );
   }

@@ -8,6 +8,8 @@ import { TopOffendersCard } from '@/components/dashboard/TopOffendersCard';
 import { TopSendersCard } from '@/components/dashboard/TopSendersCard';
 import { TopReportingOrganizationsCard } from '@/components/dashboard/TopReportingOrganizationsCard';
 import { SourceCountryDistributionCard } from '@/components/dashboard/SourceCountryDistributionCard';
+import { TlsDeliveryCard } from '@/components/dashboard/TlsDeliveryCard';
+import { FailureReportsCard } from '@/components/dashboard/FailureReportsCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TouchTooltip } from '@/components/ui/touch-tooltip';
 import { Button } from '@/components/ui/button';
@@ -211,6 +213,8 @@ export default function DashboardPage() {
             <TopReportingOrganizationsCard organizations={stats?.topReportingOrganizations} />
             <SourceCountryDistributionCard items={stats?.sourceCountryDistribution} />
             <NewDomainsListCard domains={stats?.newDomains} />
+            <TlsDeliveryCard tls={stats?.tls} />
+            <FailureReportsCard reports={stats?.failureReports} />
           </div>
 
           <Card>

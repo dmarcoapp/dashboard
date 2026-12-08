@@ -1,4 +1,6 @@
 import type { User, TwoFactorProfile, ReportApi, ReportsResponse, DashboardApi, ReportRecordApi, RecordsResponse, NotificationsApi, PlatformSettingsApi, ApiDateObject, ApiIntakeKeyApi, MailboxApi, MailboxLogEntryApi, McpAccessTokenApi, McpConnectionApi, NotificationApi, NotificationChannelApi, NotificationEventApi } from '@/types/api';
+import type { FailureReportApi } from '@/types/failure-report';
+import type { TlsReportApi } from '@/types/tls';
 
 export const mockUser: User = {
   id: 'mock-user-1',
@@ -43,6 +45,8 @@ export const mockPlatformSettings: PlatformSettingsApi = {
   webhookSecretSet: true,
   mcpEnabled: false,
   updateCheckEnabled: true,
+  metricsEnabled: false,
+  metricsTokenSet: false,
   unusedEnvironment: ['MAILER_DSN'],
   importedFromEnvironment: { MAILER_DSN: '2026-11-20T12:00:00+00:00' },
 };
@@ -291,6 +295,25 @@ export const mockDashboard: DashboardApi = {
     { country: '', count: 8 },
     { country: null, count: 4 },
   ],
+  tls: {
+    successfulSessions: 18420,
+    failedSessions: 37,
+    failedTrend: -12.5,
+    domains: [
+      { domain: 'example.com', successfulSessions: 12210, failedSessions: 31 },
+      { domain: 'example.net', successfulSessions: 2104, failedSessions: 6 },
+      { domain: 'example.org', successfulSessions: 4106, failedSessions: 0 },
+    ],
+  },
+  failureReports: {
+    count: 12,
+    trend: 20,
+    domains: [
+      { domain: 'example.org', count: 7 },
+      { domain: 'example.com', count: 4 },
+      { domain: null, count: 1 },
+    ],
+  },
 };
 
 export const mockReportsList: ReportApi[] = [
@@ -682,5 +705,101 @@ export const mockNotifications: NotificationApi[] = [
     createdAt: mockDate('2026-12-01 06:00:00'),
     seenAt: mockDate('2026-12-01 08:30:00'),
     acknowledgedAt: null,
+  },
+];
+
+export const mockTlsReports: TlsReportApi[] = [
+  {
+    id: 'tls-1',
+    organizationName: 'Google Inc.',
+    reportId: '2024-06-14T00:00:00Z_example.com',
+    contactInfo: 'smtp-tls-reporting@google.com',
+    beginDate: mockDate('2024-06-14 00:00:00'),
+    endDate: mockDate('2024-06-14 23:59:59'),
+    successfulSessions: 1840,
+    failedSessions: 12,
+    receivedAt: mockDate('2024-06-15 06:12:00'),
+    source: 'mailbox',
+    fromAddress: 'noreply-smtp-tls-reporting@google.com',
+    policyDomains: ['example.com'],
+    policies: [
+      {
+        policyType: 'sts',
+        policyDomain: 'example.com',
+        policyStrings: ['version: STSv1', 'mode: enforce', 'mx: mx1.example.com', 'mx: mx2.example.com', 'max_age: 604800'],
+        mxHosts: ['mx1.example.com', 'mx2.example.com'],
+        successfulSessions: 1840,
+        failedSessions: 12,
+        failureDetails: [
+          {
+            resultType: 'certificate-expired',
+            sendingMtaIp: '209.85.220.41',
+            receivingMxHostname: 'mx2.example.com',
+            receivingMxHelo: null,
+            receivingIp: '203.0.113.25',
+            failedSessionCount: 12,
+            additionalInformation: null,
+            failureReasonCode: null,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'tls-2',
+    organizationName: 'Microsoft Corporation',
+    reportId: '133630848000000000+example.org',
+    contactInfo: 'tlsrpt-noreply@microsoft.com',
+    beginDate: mockDate('2024-06-14 00:00:00'),
+    endDate: mockDate('2024-06-14 23:59:59'),
+    successfulSessions: 312,
+    failedSessions: 0,
+    receivedAt: mockDate('2024-06-15 09:40:00'),
+    source: 'upload',
+    fromAddress: 'api-key:Reports',
+    policyDomains: ['example.org'],
+    policies: [
+      {
+        policyType: 'no-policy-found',
+        policyDomain: 'example.org',
+        policyStrings: [],
+        mxHosts: [],
+        successfulSessions: 312,
+        failedSessions: 0,
+        failureDetails: [],
+      },
+    ],
+  },
+];
+
+export const mockFailureReports: FailureReportApi[] = [
+  {
+    id: 'ruf-1',
+    receivedAt: mockDate('2024-06-14 08:20:00'),
+    source: 'mailbox',
+    fromAddress: 'dmarc-reports@receiver.example',
+    reportedDomain: 'example.com',
+    domainId: '1',
+    sourceIp: '198.51.100.23',
+    authFailure: 'dmarc',
+    deliveryResult: 'reject',
+    arrivalDate: mockDate('2024-06-14 08:15:00'),
+    originalMailFrom: 'bounce@sender.example',
+    originalRcptTo: 'user@receiver.example',
+    originalFrom: 'billing@example.com',
+    originalSubject: 'Your invoice is overdue',
+    userAgent: 'Lua/1.0',
+    fields: {
+      'arrival-date': ['Fri, 14 Jun 2024 08:15:00 +0000'],
+      'auth-failure': ['dmarc'],
+      'authentication-results': ['receiver.example; dmarc=fail header.from=example.com; spf=fail smtp.mailfrom=sender.example'],
+      'delivery-result': ['reject'],
+      'feedback-type': ['auth-failure'],
+      'reported-domain': ['example.com'],
+      'source-ip': ['198.51.100.23'],
+      'user-agent': ['Lua/1.0'],
+      version: ['1'],
+    },
+    originalHeaders: 'From: Billing <billing@example.com>\nTo: user@receiver.example\nSubject: Your invoice is overdue\nMessage-ID: <forged@sender.example>',
   },
 ];

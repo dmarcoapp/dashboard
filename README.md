@@ -48,19 +48,27 @@ API key, or a mail gateway posting to the backend's webhook.
 ## Features
 
 - Dashboard cards for report count, message volume, pass rate, and threats
-  blocked, each with a trend against the previous period
+  blocked, each with a trend against the previous period, and for TLS sessions
+  and failure reports by domain
 - Message volume, compliance, top senders, top offenders, reporting
   organizations, source countries, and newly seen domains
 - Report browsing with filtering, sorting, pagination, record details, XML
   preview, and bulk deletion
 - The records of the filtered reports exported as CSV or JSON
+- SMTP TLS reports, with each policy's sessions, failure details, and the JSON
+  as it arrived; a report covering many domains lists those with failures first
+- DMARC failure reports, with the report's fields, the headers of the message
+  that failed, and the report email to download
+- The same filtering, bulk deletion, and CSV or JSON export for the TLS and
+  failure report lists as for the aggregate reports
+- Links from a domain's page to its aggregate, failure, and TLS reports
 - Domain list and per-domain pages with the published DMARC record, a protection
   level, and DKIM and SPF alignment, and a form that composes a new record from
   the published one
 - Blocklist management
 - A Platform page for report retention, IP lookups, the time zone, outgoing
   mail, IMAP mailboxes, the API's upload endpoint and webhook, notification
-  channels, and AI access
+  channels, AI access, and Prometheus metrics
 - A notification center with a badge for the unseen ones, and a banner that
   keeps account security notifications in view until they are confirmed
 - Notification channels for email, ntfy, Discord, and webhooks, with a test

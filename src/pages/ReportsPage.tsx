@@ -14,10 +14,12 @@ import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, CheckCircle2, Download, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { ReportApi, ReportsResponse } from '@/types/api';
 import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
+import { DeleteConfirmDialog } from '@/components/reports/DeleteConfirmDialog';
 import { DateRangeDisplay } from '@/components/ui/datetime-display';
 import { cn } from '@/lib/utils';
 import { useUrlFilters } from '@/hooks/use-url-filters';
-import { dayStartInUtc, nextDay, useDisplayTimezone } from '@/lib/timezone';
+import { useDisplayTimezone } from '@/lib/timezone';
+import { periodFiltersToUtc } from '@/lib/list-query';
 import { ReportsFilterPanel } from '@/components/reports/ReportsFilterPanel';
 import { ReportsPageSkeleton } from '@/components/skeletons';
 import { LoadError } from '@/components/LoadError';
@@ -34,99 +36,6 @@ type SortField =
   | 'spfCompliance'
   | 'dkimCompliance'
   | 'sumCount';
-
-interface DeleteConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  description: string;
-  confirmLabel: string;
-  isLoading: boolean;
-  onConfirm: () => void;
-}
-
-function DeleteConfirmDialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  confirmLabel,
-  isLoading,
-  onConfirm,
-}: DeleteConfirmDialogProps) {
-  const isMobile = useIsMobile();
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (isLoading) {
-      return;
-    }
-    onOpenChange(nextOpen);
-  };
-
-  const confirmButton = (
-    <Button variant="destructive" onClick={onConfirm} disabled={isLoading}>
-      {isLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-      {confirmLabel}
-    </Button>
-  );
-
-  if (isMobile) {
-    return (
-      <Drawer open={open} onOpenChange={handleOpenChange}>
-        <DrawerContent>
-          <DrawerHeader className="text-left">
-            <DrawerTitle>{title}</DrawerTitle>
-            <DrawerDescription>{description}</DrawerDescription>
-          </DrawerHeader>
-          <DrawerFooter className="pt-2">
-            {confirmButton}
-            <DrawerClose asChild>
-              <Button variant="outline" disabled={isLoading}>Cancel</Button>
-            </DrawerClose>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>Cancel</Button>
-          {confirmButton}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-
-/**
- * The date filters hold calendar days in the display time zone. The API
- * compares UTC moments, so the range runs from the start of its first day to
- * the start of the day after its last one, and a report matches when its own
- * period overlaps that range: it ends after the range starts and begins before
- * the range ends.
- */
-function dateFiltersToUtc(filters: Record<string, string>, timezone: string): Record<string, string> {
-  const result = { ...filters };
-  const firstDay = result['gte:beginDate'];
-  const lastDay = result['lte:endDate'];
-  delete result['gte:beginDate'];
-  delete result['lte:endDate'];
-  if (firstDay) {
-    result['gt:endDate'] = dayStartInUtc(firstDay, timezone);
-  }
-  if (lastDay) {
-    result['lt:beginDate'] = dayStartInUtc(nextDay(lastDay), timezone);
-  }
-  return result;
-}
 
 export default function ReportsPage() {
   const navigate = useNavigate();
@@ -189,7 +98,7 @@ export default function ReportsPage() {
         pageSize: pagination.pageSize,
       };
 
-      const apiFilters = dateFiltersToUtc(filtersToApiFormat(), displayTimezone);
+      const apiFilters = periodFiltersToUtc(filtersToApiFormat(), displayTimezone);
       if (Object.keys(apiFilters).length > 0) {
         queryParams.filter = apiFilters;
       }
@@ -317,7 +226,7 @@ export default function ReportsPage() {
   const handleExport = async (format: 'csv' | 'json') => {
     setIsExporting(true);
     try {
-      await reportsService.exportRecords(format, dateFiltersToUtc(filtersToApiFormat(), displayTimezone));
+      await reportsService.exportRecords(format, periodFiltersToUtc(filtersToApiFormat(), displayTimezone));
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -340,8 +249,8 @@ export default function ReportsPage() {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold">Reports</h1>
-          <p className="text-sm md:text-base text-muted-foreground">List of your DMARC reports</p>
+          <h1 className="text-2xl md:text-3xl font-bold">Aggregate Reports</h1>
+          <p className="text-sm md:text-base text-muted-foreground">Daily summaries from mail providers of the mail sent in your domains' name</p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -361,7 +270,7 @@ export default function ReportsPage() {
         <CardHeader className="p-4 md:p-6">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row gap-4 justify-between">
-              <CardTitle className="text-lg md:text-xl">All Reports</CardTitle>
+              <CardTitle className="text-lg md:text-xl">All Aggregate Reports</CardTitle>
               <div className="relative w-full sm:w-64">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input

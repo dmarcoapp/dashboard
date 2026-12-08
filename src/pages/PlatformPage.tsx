@@ -16,6 +16,7 @@ import { PlatformPageSkeleton } from '@/components/skeletons';
 import { ApiIntakeCard } from '@/components/platform/ApiIntakeCard';
 import { MailboxesCard } from '@/components/platform/MailboxesCard';
 import { McpCard } from '@/components/platform/McpCard';
+import { MetricsCard } from '@/components/platform/MetricsCard';
 import { NotificationsSection } from '@/components/platform/NotificationsSection';
 import { TimezonePicker } from '@/components/platform/TimezonePicker';
 import { useToast } from '@/hooks/use-toast';
@@ -460,7 +461,7 @@ function IntakeSection({ settings, onSaved }: SectionProps) {
   );
 }
 
-const TABS = ['general', 'intake', 'email', 'notifications', 'ai'] as const;
+const TABS = ['general', 'intake', 'email', 'notifications', 'ai', 'monitoring'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function PlatformPage() {
@@ -542,13 +543,14 @@ export default function PlatformPage() {
             onValueChange={(value) => setSearchParams(value === 'general' ? {} : { tab: value }, { replace: true })}
             className="space-y-4"
           >
-            {/* Four tabs are wider than a phone, so they wrap there. */}
+            {/* The tabs are wider than a phone, so they wrap there. */}
             <TabsList className="h-auto flex-wrap justify-start">
               <TabsTrigger value="general">General</TabsTrigger>
               <TabsTrigger value="intake">Report Intake</TabsTrigger>
               <TabsTrigger value="email">Outgoing Email</TabsTrigger>
               <TabsTrigger value="notifications">Notifications</TabsTrigger>
               <TabsTrigger value="ai">AI Access</TabsTrigger>
+              <TabsTrigger value="monitoring">Monitoring</TabsTrigger>
             </TabsList>
             <TabsContent value="general">
               <GeneralSection settings={settings} onSaved={setSettings} />
@@ -564,6 +566,9 @@ export default function PlatformPage() {
             </TabsContent>
             <TabsContent value="ai">
               <McpCard settings={settings} onSaved={setSettings} />
+            </TabsContent>
+            <TabsContent value="monitoring">
+              <MetricsCard settings={settings} onSaved={setSettings} />
             </TabsContent>
           </Tabs>
         </>
