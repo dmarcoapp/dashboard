@@ -338,9 +338,23 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold">Reports</h1>
-        <p className="text-sm md:text-base text-muted-foreground">List of your DMARC reports</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold">Reports</h1>
+          <p className="text-sm md:text-base text-muted-foreground">List of your DMARC reports</p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="self-start sm:self-auto" disabled={isExporting} title="Download the records of the reports the current filters select">
+              {isExporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
+              Export
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => handleExport('csv')}>Records as CSV</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => handleExport('json')}>Records as JSON</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <Card>
@@ -363,18 +377,6 @@ export default function ReportsPage() {
               showQuickSearch={false}
               actions={(
                 <div className="h-9 min-w-[190px] flex items-center justify-end gap-2">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="sm" disabled={isExporting} title="Download the records of the reports these filters select">
-                        {isExporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
-                        Export
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={() => handleExport('csv')}>Records as CSV</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => handleExport('json')}>Records as JSON</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
                   {selectedReportIds.length > 0 && (
                     <Button
                       variant="destructive"
