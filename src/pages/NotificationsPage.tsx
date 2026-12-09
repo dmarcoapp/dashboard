@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadError } from '@/components/LoadError';
 import { ListPager } from '@/components/list/ListPager';
+import { ListPagerSkeleton } from '@/components/skeletons';
 import { NotificationItem } from '@/components/notifications/NotificationItem';
 import { useNotificationSummary, useRefreshNotificationSummary } from '@/hooks/use-notification-summary';
 import { useToast } from '@/hooks/use-toast';
@@ -159,11 +160,19 @@ export default function NotificationsPage() {
               <LoadError message={loadError} onRetry={load} />
             </div>
           ) : response === null ? (
-            <div className="space-y-2 p-4">
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-            </div>
+            <ul className="divide-y divide-border">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <li key={i} className="flex items-start gap-3 p-4">
+                  <Skeleton className="mt-0.5 h-4 w-4 shrink-0 rounded-full" />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex h-6 items-center"><Skeleton className="h-4 w-72 max-w-full" /></div>
+                    <div className="flex h-5 items-center"><Skeleton className="h-3.5 w-full max-w-xl" /></div>
+                    <div className="flex h-4 items-center"><Skeleton className="h-3 w-32" /></div>
+                  </div>
+                  <Skeleton className="mt-1 h-4 w-4 shrink-0" />
+                </li>
+              ))}
+            </ul>
           ) : response.items.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">
               {unseenOnly || event !== ALL ? 'Nothing matches.' : 'No notifications yet.'}
@@ -189,6 +198,7 @@ export default function NotificationsPage() {
           onPageSizeChange={setPageSize}
         />
       )}
+      {response === null && !loadError && <ListPagerSkeleton className="mt-0" />}
     </div>
   );
 }

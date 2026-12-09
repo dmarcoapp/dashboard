@@ -15,7 +15,7 @@ import { DeleteConfirmDialog } from '@/components/reports/DeleteConfirmDialog';
 import { ExportMenu } from '@/components/reports/ExportMenu';
 import { ReportsFilterPanel } from '@/components/reports/ReportsFilterPanel';
 import { channelFilter, TEXT_OPERATORS, type DateFields, type FilterConfig, type QuickFilter } from '@/lib/report-filters';
-import { ReportsPageSkeleton } from '@/components/skeletons';
+import { FailureReportsPageSkeleton } from '@/components/skeletons';
 import { useRowSelection } from '@/hooks/use-row-selection';
 import { toast } from '@/hooks/use-toast';
 import { useUrlFilters } from '@/hooks/use-url-filters';
@@ -228,7 +228,7 @@ export default function FailureReportsPage() {
         </CardHeader>
         <CardContent className="p-4 md:p-6 pt-0 md:pt-0">
           {isLoading && !data ? (
-            <ReportsPageSkeleton />
+            <FailureReportsPageSkeleton />
           ) : loadFailed ? (
             <LoadError message="The failure reports could not be loaded." onRetry={fetchReports} />
           ) : (

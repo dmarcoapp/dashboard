@@ -11,7 +11,7 @@ import { LoadError } from '@/components/LoadError';
 import { DeleteConfirmDialog } from '@/components/reports/DeleteConfirmDialog';
 import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
 import { TlsSuccessRate } from '@/components/reports/TlsSuccessRate';
-import { ReportDetailSkeleton } from '@/components/skeletons';
+import { TlsReportDetailSkeleton } from '@/components/skeletons';
 import { toast } from '@/hooks/use-toast';
 import { ApiError } from '@/lib/api-client';
 import { saveTextFile } from '@/lib/list-query';
@@ -154,7 +154,7 @@ export default function TlsReportDetailPage() {
     }
   };
 
-  if (isLoading) return <ReportDetailSkeleton />;
+  if (isLoading) return <TlsReportDetailSkeleton />;
   if (loadFailed || !report) {
     return <LoadError message="The TLS report could not be loaded." onRetry={fetchReport} />;
   }

@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { LoadError } from '@/components/LoadError';
 import { DeleteConfirmDialog } from '@/components/reports/DeleteConfirmDialog';
 import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
-import { ReportDetailSkeleton } from '@/components/skeletons';
+import { FailureReportDetailSkeleton } from '@/components/skeletons';
 import { toast } from '@/hooks/use-toast';
 import { ApiError } from '@/lib/api-client';
 import { failureReportsService } from '@/services/failure-reports-service';
@@ -77,7 +77,7 @@ export default function FailureReportDetailPage() {
     }
   };
 
-  if (isLoading) return <ReportDetailSkeleton />;
+  if (isLoading) return <FailureReportDetailSkeleton />;
   if (loadFailed || !report) {
     return <LoadError message="The failure report could not be loaded." onRetry={fetchReport} />;
   }

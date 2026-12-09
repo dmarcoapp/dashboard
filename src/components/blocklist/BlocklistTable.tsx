@@ -301,7 +301,7 @@ export function BlocklistTable({ kind }: BlocklistTableProps) {
         </CardHeader>
         <CardContent className="p-4 md:p-6 pt-0 md:pt-0">
           {isLoading ? (
-            <BlocklistPageSkeleton />
+            <BlocklistPageSkeleton column={text.column} />
           ) : error ? (
             <div className="text-center py-12 text-destructive">{error}</div>
           ) : (

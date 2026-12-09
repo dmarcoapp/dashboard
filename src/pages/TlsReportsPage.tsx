@@ -17,7 +17,7 @@ import { ReportSourceBadge } from '@/components/reports/ReportSourceBadge';
 import { ReportsFilterPanel } from '@/components/reports/ReportsFilterPanel';
 import { channelFilter, NUMBER_OPERATORS, TEXT_OPERATORS, type FilterConfig, type QuickFilter } from '@/lib/report-filters';
 import { TlsSuccessRate } from '@/components/reports/TlsSuccessRate';
-import { ReportsPageSkeleton } from '@/components/skeletons';
+import { TlsReportsPageSkeleton } from '@/components/skeletons';
 import { useRowSelection } from '@/hooks/use-row-selection';
 import { toast } from '@/hooks/use-toast';
 import { useUrlFilters } from '@/hooks/use-url-filters';
@@ -203,7 +203,7 @@ export default function TlsReportsPage() {
         </CardHeader>
         <CardContent className="p-4 md:p-6 pt-0 md:pt-0">
           {isLoading && !data ? (
-            <ReportsPageSkeleton />
+            <TlsReportsPageSkeleton />
           ) : loadFailed ? (
             <LoadError message="The TLS reports could not be loaded." onRetry={fetchReports} />
           ) : (
