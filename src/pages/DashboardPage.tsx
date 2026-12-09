@@ -27,7 +27,11 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Mail, CheckCircle, ShieldAlert, Info, MailX } from 'lucide-react';
 import { comparisonLabel, formatDayRange } from '@/lib/dashboard-period';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine, Legend } from 'recharts';
+
 import type { DashboardApi } from '@/types/api';
+
+// Keeps Y-axis labels short enough for the axis width: 1400 shows as 1.4K.
+const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
 const PERIOD_OPTIONS = [7, 14, 30, 90] as const;
 const PERIOD_STORAGE_KEY = 'dashboard-period-days';
@@ -279,7 +283,7 @@ export default function DashboardPage() {
               <CardContent>
                 <div className="h-[250px] md:h-[375px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={chartData} margin={{ left: -30, right: 20 }}>
+                    <AreaChart data={chartData} margin={{ left: 0, right: 20 }}>
                       <defs>
                         <linearGradient id="colorMessages" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.3}/>
@@ -303,7 +307,12 @@ export default function DashboardPage() {
                         stroke="hsl(var(--muted-foreground))"
                         fontSize={12}
                       />
-                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <YAxis
+                        stroke="hsl(var(--muted-foreground))"
+                        fontSize={12}
+                        width={40}
+                        tickFormatter={(value: number) => compactNumber.format(value)}
+                      />
                       <RechartsTooltip
                         labelFormatter={(value) => `${formatChartDate(String(value))} (UTC)`}
                         contentStyle={{
