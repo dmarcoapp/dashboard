@@ -36,15 +36,8 @@ function PanelCardSkeleton() {
 export function DashboardSkeleton() {
   return (
     <div className="space-y-8 min-w-0">
-      {/* When reports last arrived, and how many of each type the period brought */}
+      {/* How many reports of each type the period brought */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 [&>*]:h-5">
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-4 w-56" />
-        </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">

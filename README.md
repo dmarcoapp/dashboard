@@ -47,7 +47,6 @@ API key, or a mail gateway posting to the backend's webhook.
 
 ## Features
 
-- When each type of report last arrived
 - Aggregate, TLS, and failure reports in sections of their own, each type's
   report count with a trend against the previous period, over 7, 14, 30, or
   90 days
