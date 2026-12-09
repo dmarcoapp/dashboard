@@ -8,13 +8,6 @@ let currentMockUser = { ...mockUser };
 let currentMockTwoFactorProfile = { ...mockTwoFactorProfile };
 
 export const userService = {
-  async getProfile(): Promise<User> {
-    if (appConfig.mockMode) {
-      return currentMockUser;
-    }
-    return apiClient.get<User>(API_ENDPOINTS.profile);
-  },
-
   async updateProfile(data: UpdateProfileRequest): Promise<User> {
     if (appConfig.mockMode) {
       if (data.name !== undefined) {

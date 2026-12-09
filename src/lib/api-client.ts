@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './api-config';
+import { API_BASE_URL, API_ENDPOINTS } from './api-config';
 
 interface TokenData {
   accessToken: string;
@@ -38,7 +38,7 @@ class ApiClient {
     if (!tokens?.refreshToken) return false;
 
     try {
-      const response = await fetch(`${this.baseUrl}/v1/auth/token_refresh`, {
+      const response = await fetch(`${this.baseUrl}${API_ENDPOINTS.refreshToken}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: tokens.refreshToken }),

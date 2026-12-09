@@ -7,8 +7,6 @@ export interface BlocklistPatternValidation {
 
 const AT_SYMBOL = '@';
 
-const escapeRegex = (value: string) => value.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
-
 // Labels of letters, digits, hyphens and * wildcards, at least two of them.
 const DOMAIN_PATTERN = /^(?=.{1,253}$)(?:[a-z0-9*](?:[a-z0-9*-]{0,61}[a-z0-9*])?\.)+(?:\*|[a-z0-9*][a-z0-9*-]{0,61}[a-z0-9*])$/i;
 
@@ -59,20 +57,4 @@ export const validateBlocklistPattern = (pattern: string, kind: BlocklistEntryKi
   }
 
   return { valid: true };
-};
-
-export const blocklistPatternToRegex = (pattern: string) => {
-  const normalized = normalizeBlocklistPattern(pattern);
-  const escaped = escapeRegex(normalized);
-  const regexSource = `^${escaped.replace(/\*/g, '.*')}$`;
-  return new RegExp(regexSource, 'i');
-};
-
-export const matchesBlocklistPattern = (pattern: string, email: string) => {
-  const validation = validateBlocklistPattern(pattern, 'sender');
-  if (!validation.valid) return false;
-  if (!email.includes(AT_SYMBOL)) return false;
-
-  const regex = blocklistPatternToRegex(pattern);
-  return regex.test(email.toLowerCase());
 };

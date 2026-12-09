@@ -15,10 +15,6 @@ export interface AuthStatus {
   accountExists: boolean;
 }
 
-export interface RefreshTokenRequest {
-  refresh_token: string;
-}
-
 // User Types
 export interface User {
   id: string;
@@ -367,10 +363,6 @@ export interface RecordsResponse {
   meta: PaginationMetaApi;
 }
 
-export interface BulkDeleteReportsRequest {
-  ids: string[];
-}
-
 export interface BulkDeleteReportsResponse {
   deletedCount: number;
 }
@@ -511,17 +503,6 @@ export interface DashboardFailureSourceApi extends SourceIpInfo {
   count: number;
   // How many domains its reports were about.
   domains: number;
-}
-
-// API Response wrapper
-export interface ApiResponse<T> {
-  data: T;
-  message?: string;
-}
-
-export interface ApiError {
-  detail: string;
-  status_code?: number;
 }
 
 // Notifications

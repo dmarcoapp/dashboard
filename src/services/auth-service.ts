@@ -74,8 +74,4 @@ export const authService = {
     }
     return apiClient.get<User>(API_ENDPOINTS.profile);
   },
-
-  isAuthenticated(): boolean {
-    return !!tokenStorage.get()?.accessToken;
-  },
 };

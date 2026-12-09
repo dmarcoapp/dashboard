@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import type { ApiDateObject } from '@/types/api';
 
 /**
@@ -25,12 +24,4 @@ export function parseApiDate(apiDate: ApiDateObject | string | null): Date | nul
   }
   
   return null;
-}
-
-/**
- * Formats a Date object into a human-readable string
- */
-export function formatDate(date: Date | null, formatStr: string = 'MMM d, yyyy HH:mm'): string {
-  if (!date) return 'N/A';
-  return format(date, formatStr);
 }

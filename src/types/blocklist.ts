@@ -21,10 +21,6 @@ export interface BlocklistResponse {
   meta: PaginationMetaApi;
 }
 
-export interface BlocklistBulkDeleteRequest {
-  ids: string[];
-}
-
 export interface BlocklistBulkDeleteResponse {
   deletedCount: number;
 }
