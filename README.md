@@ -84,7 +84,7 @@ API key, or a mail gateway posting to the backend's webhook.
 
 ## Requirements
 
-- Node.js 20 or newer, and npm, for local development
+- Node.js 22 or newer, and npm, for local development
 - Docker and Docker Compose v2, for the containerized development stack and for
   building the production image
 - A reachable DMARCo backend for real data. Without one, mock mode runs the
