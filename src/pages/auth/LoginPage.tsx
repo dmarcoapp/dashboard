@@ -53,7 +53,7 @@ export default function LoginPage() {
     const validation = loginSchema.safeParse({ email, password });
     if (!validation.success) {
       const fieldErrors: { email?: string; password?: string } = {};
-      validation.error.errors.forEach((err) => {
+      validation.error.issues.forEach((err) => {
         if (err.path[0]) {
           fieldErrors[err.path[0] as 'email' | 'password'] = err.message;
         }
